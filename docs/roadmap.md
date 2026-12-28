@@ -12,4 +12,4 @@
 - Govee lights with DreamView integration where supported.
 - Fan Control profiles and other PC settings, with opt-in per-game overrides and restoration after exit.
 
-See Nexus-Codex-Brief.md for acceptance criteria and longer-term ideas.
+See original-brief.md for acceptance criteria and longer-term ideas.

@@ -207,3 +207,8 @@
 - [x] The home server's address moved from the code to Settings > Server. Earlier installs take it from SSH's known_hosts when that holds exactly one home address.
 - [ ] On the Windows 11 PC: install over the unpacked copy, confirm that sign-ins and the server connection carry over, and that FPS recording works with the bundled PresentMon 2.6.1.
 - [ ] Once the repository is public: install the latest release, then watch one real update arrive from GitHub.
+
+### Folders, README and pictures (2026-12-28)
+- [x] Sort the files into src, ui, server, installer, tests, tools and docs. All Chromium and server checks passed from the new places, and the earlier WinUI window compiled on GitHub.
+- [x] Take the README pictures from the launcher's own pages with made-up games (tools/screenshots.cjs).
+- [ ] Take the pictures again after the Settings, profile button and Activity changes.
