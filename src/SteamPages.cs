@@ -236,7 +236,7 @@ partial class BrowserHost {
         }
         // The profile menu opens the profile in the Community tab. Signed out, Steam answers with its sign-in page.
         await shell.ExecuteScriptAsync("openSteamProfile()");
-        for(int i=0;i<100 && SteamCore(steamShown).Source==SteamHome("Community");i++)await Task.Delay(200);
+        for(int i=0;i<100 && new Uri(SteamCore(steamShown).Source).AbsolutePath=="/";i++)await Task.Delay(200);
         var profile=new Uri(SteamCore(steamShown).Source);
         if(steamShown.Tab!="Community" || !SteamAddress(profile) || profile.AbsolutePath=="/")throw new Exception("Steam profile opened "+profile);
         // Ending the shared browser process brings the open tab back.
