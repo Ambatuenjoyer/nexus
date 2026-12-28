@@ -94,32 +94,40 @@ function paintPlayState() {
   });
 }
 
-// Moves a copy of the artwork between a cover and the stage. The page itself changes at once.
-let flight = null;
-const artOf = (node) => {
-  const image = node?.querySelector("img");
-  return image?.naturalWidth && image.getBoundingClientRect().width ? image : null;
-};
-function rememberArt(node) {
-  const image = !node?.closest(".stage") && artOf(node);
-  flight = image ? { src: image.src, from: image.getBoundingClientRect(), radius: 12 } : null;
-  if (node?.closest(".stage")) page.dataset.sameArt = "true";
-  else delete page.dataset.sameArt;
+// Opening and leaving a game fades from one view to the other as a whole. The old view stays until the new
+// one is drawn and its artwork is there, so nothing is blank in between. Resolves once the new view is drawn.
+let turning = false, latestTurn;
+const artWait = 200;
+function turnPage(draw) {
+  if (!hybrid || calm() || !document.startViewTransition) { draw(); return; }
+  // Where the page itself scrolls, the sidebar and header stay out of the fade.
+  const root = document.documentElement;
+  root.classList.toggle("turningPage", pageScroll() === page);
+  const turn = latestTurn = document.startViewTransition(async () => {
+    turning = true;
+    try {
+      draw();
+      await artReady();
+    } finally { turning = false; }
+    // The fade replaces the usual entrances. Only these run along with it.
+    for (const motion of document.getAnimations())
+      if (page.contains(motion.effect?.target) && !["lift", "settle", "rise", "draw"].includes(motion.animationName)) motion.finish();
+  });
+  turn.ready.catch(() => {}); // Rejects when a newer turn or a hidden window skips the fade.
+  turn.finished.catch(() => {}).then(() => { if (latestTurn === turn) root.classList.remove("turningPage"); });
+  return turn.updateCallbackDone;
 }
-function flyArt(target, { src, from, radius }, landing) {
-  const to = target.getBoundingClientRect();
-  if (calm() || !to.width || to.bottom < 0 || to.top > innerHeight) return;
-  const copy = new Image();
-  copy.src = src;
-  copy.alt = "";
-  copy.className = "flyingArt";
-  document.body.append(copy);
-  const box = (rect, round) => ({ left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px", borderRadius: round + "px" });
-  copy.animate([
-    { ...box(from, radius), opacity: 1 },
-    { opacity: 1, offset: 0.55 },
-    { ...box(to, landing), opacity: 0 },
-  ], { duration: 460, easing: "cubic-bezier(.22,.8,.24,1)" }).finished.catch(() => {}).then(() => copy.remove());
+async function artReady() {
+  const end = performance.now() + artWait;
+  const loaded = () => {
+    const header = $(".gameHeader"), layer = $(".stageArt.shown");
+    if (header) return header.querySelector(":scope > img")?.complete;
+    return !layer || !!layer.style.backgroundImage && layer.style.backgroundImage !== "none";
+  };
+  while (!loaded() && performance.now() < end) await new Promise(done => setTimeout(done, 15));
+}
+function fadeIn(node) {
+  return calm() || turning ? Promise.resolve() : node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" }).finished.catch(() => {});
 }
 
 // Marks a sticky bar while it is held at the top, so it can show the game's name and Play button.

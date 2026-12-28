@@ -661,16 +661,12 @@ function edit(i, key, v) {
 }
 let originFocus;
 function backToLibrary() {
-  const stage = $(".gameHeader");
-  const art = hybrid && stage?.querySelector("img");
-  const from = art && { src: art.src, from: stage.getBoundingClientRect(), radius: 0 };
-  selected = null;
-  render();
-  const origin = originFocus?.();
-  (origin || query).focus({preventScroll: true});
-  pageScroll().scrollTop = originY;
-  const cover = from && origin && !origin.closest(".stage") && origin.querySelector("img");
-  if (cover) flyArt(cover, from, 12);
+  return turnPage(() => {
+    selected = null;
+    render();
+    (originFocus?.() || query).focus({preventScroll: true});
+    pageScroll().scrollTop = originY;
+  });
 }
 function openGame(g) {
   if(!inLibrary()){
@@ -685,7 +681,8 @@ function openGame(g) {
       source.dataset.gameKey ? node.dataset.gameKey === source.dataset.gameKey && node.className === source.className :
         source.hasAttribute("onclick") && node.getAttribute("onclick") === source.getAttribute("onclick"));
   }
-  if (hybrid) rememberArt(document.activeElement);
+  // What is already in place stays there: from the stage its artwork and title, from another game page everything.
+  page.dataset.from = selected ? "game" : document.activeElement.closest(".stage") && pageScroll().scrollTop === 0 ? "stage" : "";
   selected = g;
   document.body.classList.remove("open");
   query.blur();
@@ -695,7 +692,7 @@ function gamePage(banner, command, facts, tabs, content, keep) {
   const back = `<button class="return" onclick="backToLibrary()">${icon("arrow-left")} Back</button>`;
   // Tabs and background updates draw the page again. Reusing loaded pictures avoids a flash.
   const tab = keep && $(".game .tabs .active")?.textContent;
-  const loaded = keep ? page.querySelectorAll(".gameHeader > img, .gameLogo") : [];
+  const loaded = keep ? page.querySelectorAll(".gameHeader > img:not(.leaving), .gameLogo") : [];
   enterView(keep ? shownView : "game:" + (selected.key ?? selected.id), "game");
   page.innerHTML = hybrid ? `<div class="gameHeader stage"><div class="stageArt shown"></div>${back}
       <div class="command">${command}<span class="playState" role="status"></span></div>
@@ -719,14 +716,20 @@ function gamePage(banner, command, facts, tabs, content, keep) {
   if (!keep) {
     $(".return").focus({preventScroll: true});
     pageScroll().scrollTop = 0;
-    if (hybrid && flight) flyArt($(".gameHeader"), flight, 0);
   }
 }
 function setGameArtwork(header, url) {
-  const image = header.querySelector(":scope > img") || document.createElement("img");
+  const old = header.querySelector(":scope > img:not(.leaving)");
+  if(old?.getAttribute("src")===url)return;
+  const image = document.createElement("img");
   image.alt = "";
-  if(image.getAttribute("src")!==url)image.src = url;
-  if(!image.parentNode)header.prepend(image);
+  image.src = url;
+  if(old){
+    old.classList.add("leaving");
+    old.after(image);
+  }else header.prepend(image);
+  if(hybrid)fadeIn(image).then(()=>old?.remove());
+  else old?.remove();
   const glow = header.querySelector(".stageArt");
   if(glow)glow.style.backgroundImage = "url(" + JSON.stringify(url) + ")";
 }
@@ -739,10 +742,14 @@ function setGameLogo(url) {
   const logo=new Image();
   logo.alt="";
   logo.className="gameLogo";
-  logo.onload=()=>{if(title.isConnected && !title.querySelector(".gameLogo"))title.prepend(logo)};
+  logo.onload=()=>{if(title.isConnected && !title.querySelector(".gameLogo")){title.prepend(logo);if(hybrid)fadeIn(logo)}};
   logo.src=url;
 }
 function detail(i, tab = "Overview", keep = false) {
+  if (keep) drawDetail(i, tab, keep);
+  else return turnPage(() => drawDetail(i, tab, keep));
+}
+function drawDetail(i, tab, keep) {
   const g = games[i];
   openGame(g);
   const session = g.h ? Math.min(12, Math.ceil(g.h / 2)) : 0;

@@ -216,3 +216,5 @@
 ### Sorting On hold games (2026-12-28)
 - [x] Sort idle games into Completed, Backlog, Endless, Dropped and Archived with a visible reason, without saving or syncing the result. check-sorting.cjs covers the rules, the background lookups, manual statuses and the switch in Settings.
 - [ ] Look at the result with a real library, including how long the first round of Steam lookups takes.
+- [x] Fade between the library and a game page as a whole and group the Overview into six panels. Every way to open a game was stepped through frame by frame in Chromium.
+- [ ] Try the fade in the installed launcher with glass on, and with Steam's own pictures and logos.

@@ -4,7 +4,7 @@ const {pathToFileURL}=require("node:url");
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
   try{
-    const p=await browser.newPage({viewport:{width:1160,height:800}});
+    const p=await browser.newPage({viewport:{width:1160,height:800},reducedMotion:"reduce"});
     p.setDefaultTimeout(2500);
     await p.clock.install();
     const errors=[];

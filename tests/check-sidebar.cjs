@@ -4,7 +4,7 @@ const {pathToFileURL}=require("node:url");
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
   try{
-    const p=await browser.newPage({viewport:{width:1160,height:800}});
+    const p=await browser.newPage({viewport:{width:1160,height:800},reducedMotion:"reduce"});
     p.setDefaultTimeout(2500);
     await p.clock.install();
     const errors=[];
@@ -214,17 +214,18 @@ const {pathToFileURL}=require("node:url");
     assert.deepEqual(metadata,{mapped:[["gog:901","701","Playing"],["epic:game","702","Backlog"],
       ["epic:ambiguous",null,"Backlog"],["epic:dlc",null,"Backlog"],["steam:701","701","Playing"]],
       filtered:["gog:901","epic:game"],gogMinutes:300,tagRequests:["/app/701/","/app/702/"],saved:true});
-    const linkedPages=await p.evaluate(()=>{
+    const linkedPages=await p.evaluate(async()=>{
       const commands=[];
       window.launcher=(op,args)=>commands.push({op,args});
       const copies=realGames().filter(game=>["gog:901","epic:game"].includes(game.key));
-      const pages=copies.map(game=>{
-        localDetails(game);
+      const pages=[];
+      for(const game of copies){
+        await localDetails(game);
         $("#localLaunch").click();
-        return {platform:game.platform,appId:libraryProduct(game).id,
+        pages.push({platform:game.platform,appId:libraryProduct(game).id,
           steamNews:$(".newsBanner a")?.href || $(".newsBanner").href,
-          score:!!$("#realScore"),playtime:$(".steamTime").textContent};
-      });
+          score:!!$("#realScore"),playtime:$(".steamTime").textContent});
+      }
       return {pages,launched:commands.filter(command=>command.op==="launch").map(command=>command.args.id)};
     });
     assert.deepEqual(linkedPages,{pages:[
