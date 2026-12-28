@@ -218,3 +218,8 @@
 - [ ] Look at the result with a real library, including how long the first round of Steam lookups takes.
 - [x] Fade between the library and a game page as a whole and group the Overview into six panels. Every way to open a game was stepped through frame by frame in Chromium.
 - [ ] Try the fade in the installed launcher with glass on, and with Steam's own pictures and logos.
+
+### Finding save folders (2026-12-28)
+- [x] Find the saves of an installed game with the Ludusavi manifest and back them up without setup. check-saves.cs covers matching, locations that are too broad and restore locations, check-cloud.cjs the page, test_files.py the server. The Windows run on GitHub finds and uploads a planted save.
+- [x] Raise the server's limits to 32 MiB a file and 2 GiB an account, and keep ten versions of each automatically saved file.
+- [ ] Look at what is found for the games of a real library, and restore one save with the Windows file dialog.

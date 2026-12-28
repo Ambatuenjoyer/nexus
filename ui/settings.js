@@ -31,6 +31,7 @@ function appearanceSettings() {
 }
 function librarySettings() {
   return settingSwitch("Record detected games automatically", "Playtime, FPS and PC readings for Activity and My stats.", prefs.autoRecord !== false, "setAutoRecord(this.checked)") +
+    (window.nexusFindSaves ? settingSwitch("Back up game saves automatically", "Nexus finds the saves of a recorded game and copies them to your server when you close it.", prefs.autoSaves !== false, "setPreference('autoSaves',this.checked)") : "") +
     libraryInactivitySetting();
 }
 function settings(t = settingsTab) {

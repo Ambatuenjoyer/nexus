@@ -11,14 +11,15 @@ let nexusRequestId=0;
 function sendNexusNative(send,url,options,restore=null){
   return new Promise((resolve,reject)=>{
     const pid=++nexusRequestId;
-    const timer=setTimeout(()=>{nexusReplies.delete(pid);reject(new Error("Request timed out"))},restore||options?.operation?300000:17000);
+    const timer=setTimeout(()=>{nexusReplies.delete(pid);reject(new Error("Request timed out"))},options?.operation==="nexusUploadFolders"?1800000:
+      restore||options?.operation||url?.includes("/v1/files")?300000:17000);
     nexusReplies.set(pid,message=>{
       clearTimeout(timer);
       if(!message.status){reject(new Error("Backend unreachable"));return}
       resolve({status:message.status,ok:message.status>=200 && message.status<300,json:async()=>JSON.parse(message.body)});
     });
-    if(restore)send("nexusSaveFile",{pid,draft:restore.name,payload:restore.content});
-    else send(options.operation||"nexusApi",{pid,url,method:options.method,authorization:options.token,payload:options.body&&JSON.stringify(options.body)});
+    if(restore)send("nexusSaveFile",{pid,draft:restore.name,payload:restore.content,url:restore.folder,id:restore.installed});
+    else send(options.operation||"nexusApi",{pid,url,id:options.id,method:options.method,authorization:options.token,payload:options.body&&JSON.stringify(options.body)});
   });
 }
 function completeNexusRequest(message){
@@ -54,37 +55,65 @@ async function nexusRequest(endpoint,path,{method="GET",token,body}={}){
   try{return await response.json()}catch{throw new Error("The URL did not return a Nexus API response.")}
 }
 const accountRequest=(path,options={})=>nexusRequest(nexusAccount.endpoint,path,{...options,token:nexusAccount.token});
-function queueCloudFolders(session){
+// Finding saves is on unless it was turned off for this game or everywhere. A chosen folder replaces it.
+const findsSaves=key=>prefs.autoSaves!==false && !localPrefs[key]?.cloudSaveOff && !localPrefs[key]?.cloudSaveFolder;
+function queueCloudFolders(session,everything=false){
   if(!accountScope || typeof session.id!=="string")return;
   const game=localPrefs[session.id];
-  if(!game?.cloudSaveFolder && !game?.cloudScreenshotFolder)return;
+  if(!game?.cloudSaveFolder && !game?.cloudScreenshotFolder && !findsSaves(session.id))return;
   const jobs=storedAccountData("cloudJobs",[]);
   const previous=jobs.find(job=>job.key===session.id);
-  if(previous)previous.latest=session.start;
-  else jobs.push({key:session.id,game:(session.name||"Game").slice(0,120),since:game.cloudBackedUp?Math.max(0,session.start-2000):0,latest:session.start});
+  const since=game?.cloudBackedUp && !everything?Math.max(0,session.start-2000):0;
+  if(previous){previous.latest=session.start;previous.since=Math.min(previous.since,since)}
+  else jobs.push({key:session.id,game:(session.name||"Game").slice(0,120),since,latest:session.start});
   storeAccountData("cloudJobs",jobs);
+  cloudRetries.delete(session.id);
   scheduleNexusSync();
+}
+// A failed backup waits longer each time, up to an hour, and does not hold up other games.
+const cloudRetries=new Map();
+function retryCloudLater(key){
+  const wait=Math.min(3600000,(cloudRetries.get(key)?.wait||30000)*2);
+  cloudRetries.set(key,{wait,at:Date.now()+wait});
 }
 async function syncCloudFolders(account){
   if(!window.nexusUploadFolders)return;
+  let problem, maxFile;
   for(const job of storedAccountData("cloudJobs",[])){
+    if(cloudRetries.get(job.key)?.at>Date.now()){problem||=cloudRetries.get(job.key).problem;continue}
     const game=localPrefs[job.key];
     const folders={...(game?.cloudSaveFolder?{save:game.cloudSaveFolder}:{}),
       ...(game?.cloudScreenshotFolder?{screenshot:game.cloudScreenshotFolder}:{})};
-    if(Object.keys(folders).length){
-      const response=await window.nexusUploadFolders(account.endpoint+"/v1/files",account.token,{game:job.game,since:job.since,folders});
-      if(!response.ok){
-        const error=new Error(response.status===413?"Automatic file backup paused. The account storage limit was reached.":"Automatic file backup is queued for retry.");
-        error.status=response.status;
+    const automatic=findsSaves(job.key);
+    if(automatic || Object.keys(folders).length){
+      // Windows looks for the saves of installed games only. The scan may still be running.
+      if(automatic && !localTitles.some(title=>title.key===job.key && title.id))continue;
+      // Earlier servers take 5 MiB and do not say so.
+      maxFile??=(await accountRequest("/v1/files")).maxFile||5*1024*1024;
+      const response=await window.nexusUploadFolders(account.endpoint+"/v1/files",account.token,
+        {key:job.key,game:job.game,since:job.since,automatic,maxFile,folders});
+      if(response.status===401){
+        const error=new Error("Your session expired.");
+        error.status=401;
         throw error;
       }
-      const {uploaded,skipped}=await response.json();
-      game.cloudBackedUp=true;
-      persistAccountLibrary();
-      storeAccountData("cloudLastRun",{uploaded,skipped,at:Date.now()});
+      if(!response.ok){
+        retryCloudLater(job.key);
+        problem=cloudRetries.get(job.key).problem=response.status===413?"Automatic file backup paused. The account storage limit was reached.":
+          response.status===424?"Automatic file backup is waiting for the list of save folders.":"Automatic file backup is queued for retry.";
+        continue;
+      }
+      const {uploaded,skipped,found}=await response.json();
+      cloudRetries.delete(job.key);
+      if(uploaded || found){
+        (localPrefs[job.key] ||= {}).cloudBackedUp=true;
+        persistAccountLibrary();
+      }
+      storeAccountData("cloudLastRun",{game:job.game,uploaded,skipped,at:Date.now()});
     }
     storeAccountData("cloudJobs",storedAccountData("cloudJobs",[]).filter(saved=>saved.key!==job.key || saved.latest!==job.latest));
   }
+  if(problem)throw new Error(problem);
 }
 async function openCloudFiles(){
   if(!nexusAccount)return openNexusLogin();
@@ -92,24 +121,34 @@ async function openCloudFiles(){
     '<form id="cloudUpload"><label class="setting">Game <input name="game" maxlength="120" required></label>'+
     '<label class="setting">Type <select name="kind"><option value="save">Game save</option><option value="screenshot">Screenshot</option></select></label>'+
     '<label class="setting">File <input name="file" type="file" required></label>'+
-    '<button type="submit">Upload</button><p role="status"></p></form><p id="cloudAutomaticStatus"></p><ul id="cloudFiles"></ul>');
+    '<button type="submit">Upload</button><p role="status"></p></form><p id="cloudAutomaticStatus"></p><div id="cloudFiles"></div>');
   const lastRun=storedAccountData("cloudLastRun",null);
   const queued=storedAccountData("cloudJobs",[]).length;
   $("#cloudAutomaticStatus").textContent=queued?queued+" game backup"+(queued===1?" is":"s are")+" queued.":
-    lastRun?"Last automatic backup: "+lastRun.uploaded+" files checked, "+lastRun.skipped+" skipped.":"Set backup folders under a game’s Properties.";
+    lastRun?"Last automatic backup: "+(lastRun.game?lastRun.game+", ":"")+lastRun.uploaded+" files checked, "+lastRun.skipped+" skipped.":
+    prefs.autoSaves===false?"Automatic save backup is off. Turn it on in Settings > Library, or choose folders under a game’s Properties.":
+    "Saves are backed up when you close a game that Nexus recorded. See what it found under the game’s Properties.";
   const form=$("#cloudUpload"), list=$("#cloudFiles"), status=form.querySelector("[role=status]");
+  let maxFile=5*1024*1024;
   const load=async()=>{
-    const {files}=await accountRequest("/v1/files");
-    list.replaceChildren(...files.map(file=>{
+    const reply=await accountRequest("/v1/files"), {files}=reply;
+    maxFile=reply.maxFile||maxFile;
+    const games=new Map();
+    for(const file of files)games.set(file.game,[...(games.get(file.game)||[]),file]);
+    const row=file=>{
       const row=document.createElement("li"), button=document.createElement("button");
-      row.textContent=file.game+" · "+file.name+" · "+Math.ceil(file.size/1024)+" KiB ";
+      // Two slots often hold files with the same name, so the folder and the time tell them apart.
+      const folder=(file.folder||"").split("/").slice(1).slice(-2).join("/");
+      row.textContent=(folder?folder+"/":"")+file.name+" · "+Math.ceil(file.size/1024)+" KiB"+
+        (file.created?" · "+new Date(file.created*1000).toLocaleString():"")+" ";
       button.textContent=file.kind==="save" && window.nexusRestoreFile?"Restore save…":"Download";
       button.onclick=async()=>{
         button.disabled=true;
         try{
           const item=await accountRequest("/v1/files/"+encodeURIComponent(file.id));
           if(file.kind==="save" && window.nexusRestoreFile){
-            const result=await window.nexusRestoreFile(item);
+            const installed=localTitles.find(title=>title.id && title.name.slice(0,120)===file.game)?.id;
+            const result=await window.nexusRestoreFile({...item,folder:file.folder||undefined,installed});
             if(!result.ok)throw new Error("Could not write the save to that folder.");
             status.textContent=result.status===204?"Restore cancelled.":"Game save restored.";
             return;
@@ -126,12 +165,20 @@ async function openCloudFiles(){
       };
       row.append(button);
       return row;
+    };
+    list.replaceChildren(...[...games].map(([name,saved])=>{
+      const group=document.createElement("details"), title=document.createElement("summary"), rows=document.createElement("ul");
+      title.textContent=name+" · "+saved.length+(saved.length===1?" file":" files");
+      rows.append(...saved.map(row));
+      group.open=games.size===1;
+      group.append(title,rows);
+      return group;
     }));
   };
   form.onsubmit=async event=>{
     event.preventDefault();
     const file=form.elements.file.files[0], submit=form.querySelector("button");
-    if(!file || !file.size || file.size>5*1024*1024){status.textContent="Choose a file up to 5 MiB.";return}
+    if(!file || !file.size || file.size>maxFile){status.textContent="Choose a file up to "+maxFile/1048576+" MiB.";return}
     submit.disabled=true;
     try{
       const content=await new Promise((resolve,reject)=>{
@@ -477,8 +524,8 @@ function syncNexus(){
         inventorySnapshot=deviceSnapshot;
       }
       await backUpSessions(account);
-      await syncCloudFolders(account);
       await refreshStatsProfile();
+      await syncCloudFolders(account);
       account.status="Up to date";
     }catch(error){
       account.status=error.message;

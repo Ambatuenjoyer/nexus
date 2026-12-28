@@ -19,19 +19,93 @@ partial class BrowserHost {
         }
     }
     sealed class CloudFolderJob {
+        public string key {get;set;}
         public string game {get;set;}
         public long since {get;set;}
+        public bool automatic {get;set;}
+        public int maxFile {get;set;}
         public Dictionary<string,string> folders {get;set;}
     }
-    static IEnumerable<FileInfo> CloudFolderFiles(DirectoryInfo folder,int depth){
+    const int LargestCloudFile=32*1024*1024; // MAX_FILE in server/server.py
+    static IEnumerable<SaveFolders.Found> CloudFolderFiles(DirectoryInfo folder,string name,int depth){
         if(depth>16 || (folder.Attributes&FileAttributes.ReparsePoint)!=0)yield break;
         foreach(var file in folder.EnumerateFiles())
-            if((file.Attributes&FileAttributes.ReparsePoint)==0)yield return file;
+            if((file.Attributes&FileAttributes.ReparsePoint)==0)yield return new SaveFolders.Found{file=file,folder=name};
         foreach(var child in folder.EnumerateDirectories())
-            foreach(var file in CloudFolderFiles(child,depth+1))yield return file;
+            foreach(var file in CloudFolderFiles(child,name+"/"+child.Name,depth+1))yield return file;
+    }
+    static Dictionary<string,string> SaveRoots(LocalTitle game){
+        var home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var steam=game==null?null:game.steamRoot;
+        if(!LocalPath(steam))steam=(RegistryText(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamPath")??"").Replace('/','\\');
+        var ubisoft=RegistryText(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Ubisoft\Launcher","InstallDir");
+        var saved=RegistryText(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders","{4C5C32FF-BB9D-43B0-B5B4-2D72E54EAAA4}");
+        saved=Environment.ExpandEnvironmentVariables(saved??"");
+        var roots=new Dictionary<string,string>{
+            {"<base>",game==null?null:game.installFolder},{"<home>",home},
+            {"<winAppData>",Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)},
+            {"<winLocalAppData>",Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)},
+            {"<winLocalAppDataLow>",Path.Combine(home,"AppData","LocalLow")},
+            {"<winDocuments>",Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)},
+            {"<winSavedGames>",LocalPath(saved)?saved:Path.Combine(home,"Saved Games")},
+            {"<winPublic>",Environment.GetEnvironmentVariable("PUBLIC")},
+            {"<winProgramData>",Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)},
+            {"<steam>",steam},{"<ubisoft>",ubisoft}
+        };
+        return roots.Where(pair=>LocalPath(pair.Value)).ToDictionary(pair=>pair.Key,pair=>pair.Value);
+    }
+    static readonly HttpClient SaveListHttp=new HttpClient(new HttpClientHandler{
+        AllowAutoRedirect=false,UseCookies=false,AutomaticDecompression=System.Net.DecompressionMethods.GZip
+    }){Timeout=TimeSpan.FromMinutes(2),MaxResponseContentBufferSize=64L*1024*1024};
+    static readonly System.Threading.SemaphoreSlim saveListWork=new System.Threading.SemaphoreSlim(1);
+    // The whole list is downloaded once a week, so nobody learns which games are installed.
+    async Task<string> SaveList(){
+        var file=Path.Combine(root,"save-locations.yaml");
+        await saveListWork.WaitAsync();
+        try{
+            if(File.Exists(file) && DateTime.UtcNow-File.GetLastWriteTimeUtc(file)<TimeSpan.FromDays(7))return file;
+            try{
+                var list=await SaveListHttp.GetByteArrayAsync("https://raw.githubusercontent.com/mtkennerly/ludusavi-manifest/refs/heads/data/data/manifest.yaml");
+                // The real list has more than 15 MB. Anything small is not the list.
+                if(list.Length>1024*1024){
+                    File.WriteAllBytes(file+".new",list);
+                    if(File.Exists(file))File.Replace(file+".new",file,null);
+                    else File.Move(file+".new",file);
+                    File.SetLastWriteTimeUtc(file,DateTime.UtcNow);
+                }
+            }catch(HttpRequestException){} catch(TaskCanceledException){} catch(IOException){} catch(UnauthorizedAccessException){}
+            return File.Exists(file)?file:null;
+        }finally{saveListWork.Release();}
+    }
+    // Null when the list of save locations is not available.
+    async Task<List<SaveFolders.Found>> FindSaves(LocalTitle game){
+        var file=await SaveList();
+        if(file==null)return null;
+        var title=new SaveFolders.Title{key=game.key,name=game.name,platform=game.platform,steamId=game.steamId??"",
+            installFolder=game.installFolder,target=game.target};
+        return await Task.Run(()=>{
+            using(var reader=new StreamReader(file))return SaveFolders.Files(SaveFolders.Places(reader,title),SaveRoots(game));
+        });
+    }
+    async void FindNexusSaves(Request request){
+        int status=404;
+        object result=new {};
+        try{
+            LocalTitle game;
+            if(installed.TryGetValue(request.id,out game)){
+                var files=await FindSaves(game);
+                status=files==null?424:200;
+                if(files!=null){
+                    var roots=SaveRoots(game);
+                    result=new {files=files.Count,bytes=files.Sum(f=>f.file.Length),
+                        folders=files.Select(f=>f.folder).Distinct().Select(f=>SaveFolders.Locate(f,roots)).Where(f=>f!=null).Take(50)};
+                }
+            }
+        }catch(IOException){status=503;} catch(UnauthorizedAccessException){status=403;}
+        if(!IsDisposed && !Disposing)Send(new {nexusReply=request.pid,status,body=json.Serialize(result)});
     }
     async void UploadNexusFolders(Request request){
-        int status=400,uploaded=0,skipped=0;
+        int status=400,uploaded=0,skipped=0,found=0;
         try{
             Uri url;
             var job=json.Deserialize<CloudFolderJob>(request.payload);
@@ -39,57 +113,109 @@ partial class BrowserHost {
                 Uri.TryCreate(request.url,UriKind.Absolute,out url) && url.UserInfo.Length==0 &&
                 url.Query.Length==0 && url.Fragment.Length==0 && url.AbsolutePath.EndsWith("/v1/files",StringComparison.Ordinal) &&
                 (url.Scheme=="https" || (url.Scheme=="http" && url.Host=="127.0.0.1" && !url.IsDefaultPort))){
-                var since=DateTimeOffset.FromUnixTimeMilliseconds(job.since).UtcDateTime;
-                var result=await Task.Run(async ()=>{
-                    int count=0,omitted=0;
-                    foreach(var folder in job.folders){
-                        if((folder.Key!="save" && folder.Key!="screenshot") || !LocalPath(folder.Value))continue;
-                        var dir=new DirectoryInfo(folder.Value);
-                        if(!dir.Exists)return Tuple.Create(503,count,omitted);
-                        foreach(var file in CloudFolderFiles(dir,0)){
-                            if(file.LastWriteTimeUtc<since)continue;
-                            if(folder.Key=="screenshot" && !new[]{".jpg",".jpeg",".png"}.Contains(file.Extension.ToLowerInvariant()))continue;
-                            if(file.Length==0 || file.Length>5*1024*1024 || file.Name.Length>180){omitted++;continue;}
-                            byte[] data;
-                            using(var input=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.Read)){
-                                if(input.Length==0 || input.Length>5*1024*1024){omitted++;continue;}
-                                data=new byte[input.Length];
-                                int offset=0,read;
-                                while(offset<data.Length && (read=input.Read(data,offset,data.Length-offset))>0)offset+=read;
-                                if(offset!=data.Length)return Tuple.Create(503,count,omitted);
-                            }
-                            if(folder.Key=="screenshot" && !(data.Length>=8 &&
-                                (data.Take(8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}) ||
-                                 (data[0]==255 && data[1]==216 && data[2]==255)))){omitted++;continue;}
-                            var body=new JavaScriptSerializer {MaxJsonLength=12*1024*1024}.Serialize(new {
-                                kind=folder.Key,name=file.Name,game=job.game,content=Convert.ToBase64String(data)
-                            });
-                            using(var message=new HttpRequestMessage(HttpMethod.Post,url)){
-                                message.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",request.authorization);
-                                message.Content=new StringContent(body,Encoding.UTF8,"application/json");
-                                using(var reply=await NexusHttp.SendAsync(message)){
-                                    if(!reply.IsSuccessStatusCode)return Tuple.Create((int)reply.StatusCode,count,omitted);
-                                }
-                            }
-                            count++;
-                        }
-                    }
-                    return Tuple.Create(200,count,omitted);
-                });
+                var automatic=new List<SaveFolders.Found>();
+                var game=installed.Values.FirstOrDefault(title=>title.key==job.key);
+                bool ready=true;
+                if(job.automatic && !job.folders.ContainsKey("save")){
+                    automatic=game==null?null:await FindSaves(game);
+                    ready=automatic!=null;
+                    if(ready)found=automatic.Count;
+                }
+                var result=!ready?Tuple.Create(424,0,0):await Task.Run(()=>UploadFiles(url,request.authorization,job,automatic));
                 status=result.Item1;uploaded=result.Item2;skipped=result.Item3;
             }
         }catch(IOException){status=503;} catch(UnauthorizedAccessException){status=403;}
         catch(HttpRequestException){status=503;} catch(TaskCanceledException){status=503;}
         catch(ArgumentException){} catch(InvalidOperationException){}
-        if(!IsDisposed && !Disposing)Send(new {nexusReply=request.pid,status,body=json.Serialize(new {uploaded,skipped})});
+        if(!IsDisposed && !Disposing)Send(new {nexusReply=request.pid,status,body=json.Serialize(new {uploaded,skipped,found})});
+    }
+    static async Task<Tuple<int,int,int>> UploadFiles(Uri url,string authorization,CloudFolderJob job,List<SaveFolders.Found> automatic){
+        int count=0,omitted=0,limit=Math.Min(LargestCloudFile,job.maxFile>0?job.maxFile:5*1024*1024);
+        var since=DateTimeOffset.FromUnixTimeMilliseconds(job.since).UtcDateTime;
+        var files=new List<Tuple<string,SaveFolders.Found>>();
+        // Nobody looked at what Nexus found by itself, so there is an upper limit. The newest saves go first.
+        long total=0;
+        foreach(var item in automatic.Where(f=>f.file.LastWriteTimeUtc>=since).OrderByDescending(f=>f.file.LastWriteTimeUtc)){
+            if(files.Count>=SaveFolders.MostFiles || item.file.Length>limit || total+item.file.Length>SaveFolders.MostBytes){omitted++;continue;}
+            total+=item.file.Length;
+            files.Add(Tuple.Create("save",item));
+        }
+        foreach(var folder in job.folders){
+            if((folder.Key!="save" && folder.Key!="screenshot") || !LocalPath(folder.Value))continue;
+            var dir=new DirectoryInfo(folder.Value);
+            if(!dir.Exists)return Tuple.Create(503,count,omitted);
+            files.AddRange(CloudFolderFiles(dir,"<chosen>",0).Where(f=>f.file.LastWriteTimeUtc>=since).Select(f=>Tuple.Create(folder.Key,f)));
+        }
+        foreach(var item in files){
+            var kind=item.Item1;
+            var file=item.Item2.file;
+            if(kind=="screenshot" && !new[]{".jpg",".jpeg",".png"}.Contains(file.Extension.ToLowerInvariant()))continue;
+            if(file.Length==0 || file.Length>limit || file.Name.Length>180 || item.Item2.folder.Length>500){omitted++;continue;}
+            byte[] data;
+            using(var input=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.Read)){
+                if(input.Length==0 || input.Length>limit){omitted++;continue;}
+                data=new byte[input.Length];
+                int offset=0,read;
+                while(offset<data.Length && (read=input.Read(data,offset,data.Length-offset))>0)offset+=read;
+                if(offset!=data.Length)return Tuple.Create(503,count,omitted);
+            }
+            if(kind=="screenshot" && !(data.Length>=8 &&
+                (data.Take(8).SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}) ||
+                 (data[0]==255 && data[1]==216 && data[2]==255)))){omitted++;continue;}
+            var fields=new Dictionary<string,object>{{"kind",kind},{"name",file.Name},{"game",job.game},{"content",Convert.ToBase64String(data)}};
+            if(kind=="save")fields["folder"]=item.Item2.folder;
+            var body=new JavaScriptSerializer {MaxJsonLength=48*1024*1024}.Serialize(fields);
+            using(var message=new HttpRequestMessage(HttpMethod.Post,url)){
+                message.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",authorization);
+                message.Content=new StringContent(body,Encoding.UTF8,"application/json");
+                using(var reply=await NexusFileHttp.SendAsync(message))
+                    if(!reply.IsSuccessStatusCode)return Tuple.Create((int)reply.StatusCode,count,omitted);
+            }
+            count++;
+        }
+        return Tuple.Create(200,count,omitted);
+    }
+    // Only on GitHub's test machine, because it writes into the real save folder of Hades.
+    async Task<string> SaveTest(){
+        var game=new LocalTitle{key="steam:1145360",platform="Steam",steamId="1145360",name="Hades"};
+        var roots=SaveRoots(game);
+        foreach(var name in new[]{"<home>","<winAppData>","<winLocalAppData>","<winLocalAppDataLow>","<winDocuments>","<winSavedGames>","<winPublic>","<winProgramData>"})
+            if(!roots.ContainsKey(name))return name+" is unknown";
+        var folder=Path.Combine(roots["<winDocuments>"],"Saved Games","Hades");
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(Path.Combine(folder,"Profile1.sav"),new byte[30*1024*1024]);
+        File.WriteAllBytes(Path.Combine(folder,"TooLarge.sav"),new byte[33*1024*1024]);
+        var found=await FindSaves(game);
+        if(found==null)return "the list did not arrive";
+        if(found.Count!=2 || found.Any(f=>f.folder!="<winDocuments>/Saved Games/Hades"))return "found "+String.Join(", ",found.Select(f=>f.folder+"/"+f.file.Name));
+        using(var server=new System.Net.HttpListener()){
+            server.Prefixes.Add("http://127.0.0.1:18099/");
+            server.Start();
+            var sent=UploadFiles(new Uri("http://127.0.0.1:18099/v1/files"),"token",
+                new CloudFolderJob{game="Hades",maxFile=LargestCloudFile,folders=new Dictionary<string,string>()},found);
+            var call=await server.GetContextAsync();
+            string body;
+            using(var reader=new StreamReader(call.Request.InputStream))body=await reader.ReadToEndAsync();
+            call.Response.Close();
+            var result=await sent;
+            if(result.Item1!=200 || result.Item2!=1 || result.Item3!=1)return "upload ended with "+result;
+            var data=new JavaScriptSerializer{MaxJsonLength=64*1024*1024}.Deserialize<Dictionary<string,string>>(body);
+            if(data["name"]!="Profile1.sav" || data["folder"]!="<winDocuments>/Saved Games/Hades" || Convert.FromBase64String(data["content"]).Length!=30*1024*1024)return "upload was changed";
+        }
+        return null;
     }
     void RestoreNexusFile(Request request){
         int status=400;
         try{
             var data=Convert.FromBase64String(request.payload??"");
-            if(data.Length>0 && data.Length<=5*1024*1024){
+            if(data.Length>0 && data.Length<=LargestCloudFile){
                 using(var dialog=new SaveFileDialog{Title="Restore game save",FileName=Path.GetFileName(request.draft),
                     AddExtension=false,OverwritePrompt=true,CheckPathExists=true}){
+                    // Two save slots often hold files with the same name, so start in the folder this one came from.
+                    LocalTitle game;
+                    installed.TryGetValue(request.id,out game);
+                    var folder=SaveFolders.Locate(request.url,SaveRoots(game));
+                    if(folder!=null)dialog.InitialDirectory=folder;
                     if(dialog.ShowDialog(this)!=DialogResult.OK)status=204;
                     else{
                         var temporary=Path.Combine(Path.GetDirectoryName(dialog.FileName),".nexus-"+Guid.NewGuid().ToString("N")+".tmp");
@@ -163,6 +289,10 @@ partial class BrowserHost {
     static readonly HttpClient NexusHttp = new HttpClient(new HttpClientHandler {
         AllowAutoRedirect=false,UseCookies=false
     }) {Timeout=TimeSpan.FromSeconds(15),MaxResponseContentBufferSize=32L*1024*1024};
+    // Game saves are larger than everything else the server handles.
+    static readonly HttpClient NexusFileHttp = new HttpClient(new HttpClientHandler {
+        AllowAutoRedirect=false,UseCookies=false
+    }) {Timeout=TimeSpan.FromMinutes(4),MaxResponseContentBufferSize=48L*1024*1024};
 
     async void RequestNexusBackend(Request request){
         int status=0;
@@ -177,7 +307,7 @@ partial class BrowserHost {
                     if(!String.IsNullOrEmpty(request.authorization))
                         message.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",request.authorization);
                     if(request.payload!=null)message.Content=new StringContent(request.payload,Encoding.UTF8,"application/json");
-                    using(var reply=await NexusHttp.SendAsync(message)){
+                    using(var reply=await (url.AbsolutePath.Contains("/v1/files")?NexusFileHttp:NexusHttp).SendAsync(message)){
                         status=(int)reply.StatusCode;
                         if(reply.IsSuccessStatusCode)body=await reply.Content.ReadAsStringAsync();
                     }

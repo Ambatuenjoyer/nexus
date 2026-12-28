@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import signal
 import sqlite3
 import sys
@@ -47,6 +48,9 @@ def home_assistant_request(url, token, path, body=None):
     with build_opener(NoRedirect()).open(request, timeout=5) as response:
         return json.load(response)
 MAX_BODY = 8 * 1024 * 1024
+MAX_FILE = 32 * 1024 * 1024
+MAX_FILE_BODY = MAX_FILE * 4 // 3 + 64 * 1024  # Files arrive as Base64 inside JSON.
+SAVE_VERSIONS = 10
 LAUNCHER_ORIGIN = "https://launcher.nexus.example"
 TOKEN_LIFETIME = 30 * 24 * 60 * 60
 SIGN_IN_ATTEMPTS = 10
@@ -534,27 +538,40 @@ class ActivityHandler(BaseHTTPRequestHandler):
                 if account is None:
                     return
                 if upload:
-                    data = self.body()
+                    data = self.body(MAX_FILE_BODY)
                     if data is None:
                         return
                     kind, name, label = (data.get(key) for key in ("kind","name","game"))
+                    location = data.get("folder","")
+                    if not isinstance(location,str) or not re.fullmatch(r"[^\\\x00-\x1f]{0,500}",location):
+                        raise ValueError()
                     if kind not in ("save","screenshot") or not isinstance(name,str) or name in (".","..") or not re.fullmatch(r"[^/\\\x00-\x1f]{1,180}",name) or not isinstance(label,str) or not 1 <= len(label) <= 120:
                         raise ValueError()
                     payload = base64.b64decode(data.get("content",""),validate=True)
-                    if not 0 < len(payload) <= 5*1024*1024:
-                        self.reply(413,{"error":"Maximum file size is 5 MiB"})
+                    if not 0 < len(payload) <= MAX_FILE:
+                        self.reply(413,{"error":"Maximum file size is 32 MiB"})
                         return
                     if kind=="screenshot" and not payload.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
                         raise ValueError()
                     db.execute("BEGIN IMMEDIATE")
                     digest=hashlib.sha256(payload).hexdigest()
-                    existing=db.execute("SELECT id FROM game_files WHERE account=? AND kind=? AND name=? AND game=? AND (digest=? OR (digest IS NULL AND payload=?))",
-                                        (account,kind,name,label,digest,payload)).fetchone()
+                    existing=db.execute("SELECT id FROM game_files WHERE account=? AND kind=? AND name=? AND game=? AND folder=? AND (digest=? OR (digest IS NULL AND payload=?))",
+                                        (account,kind,name,label,location,digest,payload)).fetchone()
                     if existing:
+                        if location:
+                            db.execute("UPDATE game_files SET created=? WHERE id=?",(int(time.time()),existing[0]))
+                            db.commit()
                         self.reply(200,{"id":existing[0]})
                         return
+                    # Automatic backups name the folder. They keep a number of versions, uploads by hand stay.
+                    old=[]
+                    if kind=="save" and location:
+                        old=db.execute("SELECT id FROM game_files WHERE account=? AND kind=? AND name=? AND game=? AND folder=? ORDER BY created DESC, rowid DESC LIMIT -1 OFFSET ?",
+                                       (account,kind,name,label,location,SAVE_VERSIONS-1)).fetchall()
+                        db.executemany("DELETE FROM game_files WHERE id=?",old)
                     used, = db.execute("SELECT COALESCE(SUM(COALESCE(size,length(payload))),0) FROM game_files WHERE account=?",(account,)).fetchone()
-                    if used+len(payload)>256*1024*1024:
+                    if used+len(payload)>self.server.file_storage:
+                        db.rollback()
                         self.reply(413,{"error":"File storage quota reached"})
                         return
                     key=secrets.token_hex(16)
@@ -563,17 +580,19 @@ class ActivityHandler(BaseHTTPRequestHandler):
                     target=folder/name
                     try:
                         target.write_bytes(payload)
-                        db.execute("INSERT INTO game_files (id,account,kind,name,game,created,payload,size,digest) VALUES(?,?,?,?,?,?,?,?,?)",
-                                   (key,account,kind,name,label,int(time.time()),b"",len(payload),digest))
+                        db.execute("INSERT INTO game_files (id,account,kind,name,game,created,payload,size,digest,folder) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                                   (key,account,kind,name,label,int(time.time()),b"",len(payload),digest,location))
                         db.commit()
                     except (OSError,sqlite3.Error):
                         target.unlink(missing_ok=True)
                         folder.rmdir()
                         raise
+                    for gone, in old:
+                        shutil.rmtree(folder.parent/gone,ignore_errors=True)
                     self.reply(201,{"id":key})
                 elif self.path=="/v1/files":
-                    rows=db.execute("SELECT id,kind,name,game,created,COALESCE(size,length(payload)) FROM game_files WHERE account=? ORDER BY created DESC",(account,))
-                    self.reply(200,{"files":[dict(zip(("id","kind","name","game","created","size"),row)) for row in rows]})
+                    rows=db.execute("SELECT id,kind,name,game,created,COALESCE(size,length(payload)),folder FROM game_files WHERE account=? ORDER BY created DESC",(account,))
+                    self.reply(200,{"maxFile":MAX_FILE,"files":[dict(zip(("id","kind","name","game","created","size","folder"),row)) for row in rows]})
                 else:
                     key=self.path.rsplit("/",1)[1]
                     row=db.execute("SELECT name,payload,size,kind FROM game_files WHERE account=? AND id=?",(account,key)).fetchone()
@@ -662,11 +681,15 @@ def server(address, database, token):
             db.execute("ALTER TABLE game_files ADD COLUMN size INTEGER")
         if "digest" not in columns:
             db.execute("ALTER TABLE game_files ADD COLUMN digest TEXT")
+        if "folder" not in columns:
+            db.execute("ALTER TABLE game_files ADD COLUMN folder TEXT NOT NULL DEFAULT ''")
     result = NexusServer(address, ActivityHandler)
     result.attempts, result.attempts_lock = {}, threading.Lock()
     result.database = database
     result.tracker = SteamTracker(database)
     result.authorization = ("Bearer " + token).encode("utf-8")
+    storage = os.environ.get("NEXUS_FILE_STORAGE_MB", "")
+    result.file_storage = (int(storage) if storage.isascii() and storage.isdigit() else 2048) * 1024 * 1024
     result.password_signup = os.environ.get("NEXUS_ALLOW_PASSWORD_SIGNUP") == "1"
     return result
 
