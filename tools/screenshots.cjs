@@ -53,7 +53,7 @@ const profile={generatedAt:now,since:now-200*day,timezone:"UTC",
 function host({games,sessions,now,profile}){
   localStorage.setItem("nexusSessions",JSON.stringify(sessions));
   localStorage.setItem("nexusRealGames",JSON.stringify({["steam:"+games[0].id]:{fav:true,note:"Ask the harbor master about the second lamp."}}));
-  const listeners=[], say=data=>listeners.forEach(listener=>listener({data})), steam="76561198000000001";
+  const listeners=new Set(), say=data=>[...listeners].forEach(listener=>listener({data})), steam="76561198000000001";
   const goals=["Keep the light on","First crossing","Storm watch","Every bell in the bay","Night shift"];
   const answer={
     scan:()=>{
@@ -72,7 +72,7 @@ function host({games,sessions,now,profile}){
     },
     nexusSession:m=>say({nexusReply:m.pid,status:200,body:"null"}),
   };
-  window.chrome={...window.chrome,webview:{addEventListener:(type,listener)=>listeners.push(listener),postMessage:m=>setTimeout(()=>answer[m.op]?.(m))}};
+  window.chrome={...window.chrome,webview:{addEventListener:(type,listener)=>listeners.add(listener),removeEventListener:(type,listener)=>listeners.delete(listener),postMessage:m=>setTimeout(()=>answer[m.op]?.(m))}};
   window.sampleHost={say};
   addEventListener("load",()=>say({frame:true,launcher:true,backendRequired:true,maximized:false,deviceName:"PC"}));
 }
