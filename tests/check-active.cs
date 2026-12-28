@@ -1,4 +1,4 @@
-// Checks ActivePlay. Compile with csc and ActivePlay.cs. Pass --window to also open a small test window and
+// Checks ActivePlay. Compile with csc and src/ActivePlay.cs. Pass --window to also open a small test window and
 // measure it with the real foreground and input readings. That takes window focus for a few seconds.
 using System;
 using System.Diagnostics;

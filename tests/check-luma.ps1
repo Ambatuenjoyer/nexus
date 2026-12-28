@@ -2,9 +2,9 @@
 # recording, and every other program is turned away. Opens the normal launcher with a small test game and creates a
 # Windows account, so run it only on a throwaway PC such as GitHub's.
 $ErrorActionPreference='Stop'
-Set-Location $PSScriptRoot
+Set-Location (Split-Path $PSScriptRoot)
 if(!$env:CI){throw 'Run this only on GitHub'}
-$work="$PSScriptRoot\obj\luma";New-Item -ItemType Directory -Force "$work\other","$work\game" | Out-Null
+$work="$PWD\obj\luma";New-Item -ItemType Directory -Force "$work\other","$work\game" | Out-Null
 Add-Type -OutputAssembly "$work\other\luma-shell.exe" -OutputType ConsoleApplication @'
 using System;
 using System.Runtime.InteropServices;

@@ -52,7 +52,7 @@ try{
     $names=@('update.sh','server.py','server_status.py','home_assistant.py','gaming_profile.py','steam_tracker.py','Dockerfile','.dockerignore')
     foreach($name in $names){
         $source=Join-Path $PSScriptRoot $name
-        if(!(Test-Path $source)){$source=Join-Path $PSScriptRoot "..\unraid\$name"}
+        if(!(Test-Path $source)){$source=Join-Path $PSScriptRoot "..\$name"}
         if(!(Test-Path $source)){Stop-Update "The update is incomplete: $name is missing."}
         [IO.File]::WriteAllText((Join-Path $staging $name),[IO.File]::ReadAllText($source).Replace("`r`n","`n"))
     }

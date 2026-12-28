@@ -1,7 +1,7 @@
 from pathlib import Path
 import base64,sys
 hybrid = '--hybrid' in sys.argv
-root=Path(__file__).parent
+root=Path(__file__).parent.parent
 ui=root/'ui'
 html=(ui/('browser.html' if hybrid else 'index.html')).read_text(encoding='utf-8')
 for name in ['style','hybrid','web','library','discovery','reviews','luma','pages'] if hybrid else ['style','discovery','reviews']:

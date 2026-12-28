@@ -1,7 +1,7 @@
 # Checks in a real window that the gaps between the panels show what is behind Nexus. Opens windows and takes focus.
 # Writes bin/glass-*.png. Needs a build and a desktop where Windows transparency effects are on.
 $ErrorActionPreference='Stop'
-Set-Location $PSScriptRoot
+Set-Location (Split-Path $PSScriptRoot)
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 Add-Type @'
 using System;
@@ -35,7 +35,7 @@ function Capture($name){
     $g=[Drawing.Graphics]::FromImage($image)
     $g.CopyFromScreen($r.Left,$r.Top,0,0,$image.Size)
     $g.Dispose()
-    $image.Save("$PSScriptRoot/bin/glass-$name.png")
+    $image.Save("$PWD/bin/glass-$name.png")
     $image
 }
 try{

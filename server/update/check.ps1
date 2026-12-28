@@ -1,6 +1,6 @@
 # Runs the Windows side of the server update against a stand-in for ssh that keeps what it was sent.
 $ErrorActionPreference='Stop'
-Set-Location $PSScriptRoot\..
+Set-Location $PSScriptRoot\..\..
 $test=Join-Path ([IO.Path]::GetTempPath()) 'nexus-server-update-check'
 Remove-Item $test -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory "$test\.ssh","$test\Nexus\Profiles" | Out-Null
@@ -15,7 +15,7 @@ class P{static int Main(string[] a){
     return a[a.Length-1].Contains("update.sh")?7:0;
 }}
 '@
-python server-update/pack.py "$test\update.zip"
+python server/update/pack.py "$test\update.zip"
 Expand-Archive "$test\update.zip" $test
 $script="$test\Nexus server update\update.ps1"
 function Check($what,$ok){if(!$ok){throw "Failed: $what"};"ok  $what"}

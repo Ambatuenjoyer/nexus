@@ -1,6 +1,6 @@
 import unittest
 
-from unraid.home_assistant import dashboard_action, dashboard_entities
+from server.home_assistant import dashboard_action, dashboard_entities
 
 
 class HomeAssistantDashboardTest(unittest.TestCase):

@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         run: |
-          .\Build-Browser.ps1
+          .\build.ps1
           .\installer\Build-Installer.ps1
       - name: Check that the build holds nothing personal
         run: |
@@ -62,11 +62,11 @@ jobs:
       - name: Check the glass window
         run: |
           Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize EnableTransparency 1
-          .\check-glass.ps1
+          .\tests\check-glass.ps1
       - name: Check that a lost page comes back
-        run: .\check-recovery.ps1
+        run: .\tests\check-recovery.ps1
       - name: Check the connection to Luma
-        run: .\check-luma.ps1
+        run: .\tests\check-luma.ps1
       - name: Upload window pictures
         if: always()
         uses: actions/upload-artifact@v4
@@ -95,7 +95,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $number=[regex]::Match((Get-Content Updates.cs -Raw),'UpdateRepository="(\d+)"').Groups[1].Value
+          $number=[regex]::Match((Get-Content src/Updates.cs -Raw),'UpdateRepository="(\d+)"').Groups[1].Value
           $source=Invoke-RestMethod "https://api.github.com/repositories/$number" -Headers @{Authorization="Bearer $env:GH_TOKEN"}
           "Updates come from $($source.full_name)"
           if($source.private -or $source.name -ne 'nexus'){throw 'That is not the public Nexus repository'}
