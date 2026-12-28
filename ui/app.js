@@ -202,7 +202,7 @@ function setWallpaperImage(image) {
 }
 const steamStoreUrl = "https://store.steampowered.com/";
 // Tabs with Steam's own pages. Only the Windows launcher can show them.
-const steamTabs = location.origin === "https://launcher.nexus.example" ? ["Store", "Steam profile"] : [];
+const steamTabs = location.origin === "https://launcher.nexus.example" ? ["Store", "Community"] : [];
 // My stats needs the scripts that only the Nexus layout loads.
 const statsTab = hybrid ? ["My stats"] : [];
 const inLibrary = () => !["Activity", ...statsTab, ...steamTabs].includes(area);
@@ -211,8 +211,7 @@ function openDestination(url) {
   window.open(url,"_blank","noopener,noreferrer");
 }
 const navigation = () =>
-  // Steam profile opens from the profile menu (settings.js).
-  ["Library", ...steamTabs.filter((n) => n !== "Steam profile"), "Activity", ...statsTab]
+  ["Library", ...steamTabs, "Activity", ...statsTab]
     .map((n) => button(n, "go('" + n + "')", "", n === area))
     .join("");
 function nav() {
@@ -227,7 +226,6 @@ function nav() {
   const local = window.localLibraryActive?.();
   wallpaper(local ? localWallpaper() : selected ?? games[recent[0]]);
   $("nav").innerHTML = navigation();
-  $(".avatar").classList.toggle("active", area === "Steam profile");
   $("aside").innerHTML =
     `<div class="brand">${logo}Nexus</div><div class="mobileNav">${navigation()}</div>
  <select aria-label="Collections" onchange="go(this.value==='All games'?'Library':this.value)">${options(["All games", "Favorites", "Installed", ...(local?["Not installed"]:[]), "Never played"], area)}</select>
