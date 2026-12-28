@@ -211,4 +211,4 @@
 ### Folders, README and pictures (2026-12-28)
 - [x] Sort the files into src, ui, server, installer, tests, tools and docs. All Chromium and server checks passed from the new places, and the earlier WinUI window compiled on GitHub.
 - [x] Take the README pictures from the launcher's own pages with made-up games (tools/screenshots.cjs).
-- [ ] Take the pictures again after the Settings and profile button changes.
+- [x] Take the pictures again after the Settings and profile button changes.
