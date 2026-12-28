@@ -53,11 +53,30 @@ const path=require("node:path");
   await reply("steamcharts.com",Array.from({length:14},(_,i)=>[Date.now()-(13-i)*86400000,400+i]));
   assert.match(await p.innerText(".game .panels"),/753 playing now/);
   assert.equal(await p.locator(".game [aria-label='Steam players by day']").count(),1);
-  assert.equal(await p.locator("#personalTrend .dayBars span").count(),14);
   await reply("www.twitch.tv","https://static-cdn.jtvnw.net/ttv-boxart/65876-272x380.jpg");
   await reply("twitchtracker.com",'<div class="g-x-s-value to-number">1100</div><div class="g-x-s-label color-live">Live viewers</div><div class="g-x-s-value to-number">61</div><div class="g-x-s-label color-live">Live channels</div>');
   assert.match(await p.innerText(".trend.twitch"),/61 channels/);
   assert.match(await p.innerText(".game .panels"),/From Steam/);
+  // Every game gets the same play time chart, with or without recordings, and one day label at a time.
+  assert.match(await p.innerText(".recordedDays"),/No sessions recorded in the last 30 days/);
+  await p.evaluate(()=>{
+    const now=Date.now();
+    historyPC=[{id:"steam:1091500",name:"Cyberpunk <Test>",start:now-3*86400000,elapsed:3600,done:true,points:[],values:[]}];
+    localDetails(realGames().find(g=>g.key==="steam:1091500"));
+  });
+  assert.match((await p.innerText("#playDetails")).replace(/\s+/g," "),/Nexus, last 30 days 1h 0m Sessions 1$/);
+  assert.equal(await p.locator(".unrecorded").count(),0);
+  const day=p.locator(".recordedDays .dayBars > span");
+  await day.nth(8).click();
+  await day.nth(20).hover();
+  assert.equal(await day.evaluateAll(days=>days.filter(d=>{
+    const label=getComputedStyle(d,"::after");
+    return label.content!=="none" && label.display!=="none";
+  }).length),1);
+  await p.evaluate(()=>{historyPC=[]});
+  await p.locator(".game .tabs").getByRole("button",{name:"Activity",exact:true}).click();
+  assert.equal(await p.locator("#personalTrend .dayBars span").count(),14);
+  await p.locator(".game .tabs").getByRole("button",{name:"Overview",exact:true}).click();
   assert.equal(await p.innerText(".steamTime"),"2h 5m");
   await p.click("#localLaunch");
   assert(await p.evaluate(()=>log.some(m=>m.op==="launch"&&m.id===7)));

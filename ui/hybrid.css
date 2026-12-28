@@ -59,6 +59,8 @@ section:not(.game) { padding-top:var(--gap); max-width:1920px }
 .dayBars i { width:68%; max-width:55px; border-radius:4px 4px 0 0; background:linear-gradient(var(--ink),color-mix(in srgb,var(--ink) 25%,transparent)) }
 .dayBars span:last-child i,.dayBars span:is(:hover,:focus) i { background:var(--ink) }
 .dayBars span:is(:hover,:focus):after { content:attr(data-tip); position:absolute; bottom:100%; z-index:1; background:var(--side); color:var(--text); font-size:12px; white-space:nowrap; padding:7px; border-radius:6px; border:1px solid var(--line) }
+/* One label at a time: the day under the pointer wins over the one clicked before. */
+.dayBars:hover span:not(:hover):after { display:none }
 .dayBars span:nth-child(-n+4):after { left:0 }
 .dayBars span:nth-last-child(-n+4):after { right:0; left:auto }
 @keyframes rise { from { transform:scaleY(0) } }
