@@ -1,8 +1,8 @@
 # Nexus Activity backup for Unraid
 
-## Activity server statistics and DreamView
+## Server statistics and DreamView
 
-The server statistics section in Activity uses the signed-in Nexus account. To enable its Home Assistant switch, place `dashboard.json` beside the Nexus SQLite database in the backend's `/data` mount:
+The launcher no longer shows server statistics or these switches; the service still answers the requests below for a signed-in Nexus account. To enable its Home Assistant switch, place `dashboard.json` beside the Nexus SQLite database in the backend's `/data` mount:
 
 ```json
 {
