@@ -14,7 +14,11 @@ const {pathToFileURL}=require("node:url");
     const statuses=()=>p.evaluate(()=>Object.fromEntries(realGames().map(game=>[game.name,game.status])));
     await p.evaluate(()=>{
       window.commands=[];
-      const awards={1:[41,46],2:[3,40],9:[40,40]};
+      const awards={1:[41,46],2:[3,40],5:[4,30],9:[40,40]};
+      const text={5:"Finish the story on any difficulty.",2:"Complete the game tutorial."};
+      // Saved by the first version, which did not look for the ending.
+      localStorage.nexusSteamProgress=JSON.stringify({identity:"76561198000000001",games:{5:[4,30,720,Date.now()]}});
+      steamProgressSaved=JSON.parse(localStorage.nexusSteamProgress);
       catalogRequest=async url=>{
         const id=url.searchParams.get("appids");
         const features={4:["Multi-player","Online PvP"],5:["Multi-player","Online Co-op"]}[id]||["Single-player"];
@@ -25,7 +29,7 @@ const {pathToFileURL}=require("node:url");
         if(op!=="steamStats")return;
         const [done,total]=awards[args.id]||[0,0];
         setTimeout(()=>launcherMessage({steamStats:args.id,identity:"76561198000000001",stats:[],
-          achievements:Array.from({length:total},(_,i)=>({apiname:"a"+i,achieved:i<done?1:0}))}));
+          achievements:Array.from({length:total},(_,i)=>({apiname:"a"+i,name:"Award "+i,description:i?"":text[args.id]||"",achieved:i<done?1:0}))}));
       });
       prefs.restartDays=60;
       changeLibrary(false);
@@ -38,8 +42,8 @@ const {pathToFileURL}=require("node:url");
       ].map(g=>g.name==="Old"?{...g,rtime_last_played:86400}:g)});
     });
     // Before anything is looked up, playtime and dates already sort most games.
-    assert.deepEqual(await statuses(),{Finished:"On hold",Waiting:"On hold","Barely tried":"Backlog",Arena:"Archived","Duo story":"Archived",
-      "Given up":"Dropped",Resting:"Paused",Chosen:"On hold",Old:"Archived"});
+    assert.deepEqual(await statuses(),{Finished:"On hold",Waiting:"On hold","Barely tried":"Archived",Arena:"Archived","Duo story":"Archived",
+      "Given up":"Archived",Resting:"Paused",Chosen:"On hold",Old:"Archived"});
     const reason=async name=>p.evaluate(name=>{
       localDetails(realGames().find(game=>game.name===name));
       return document.querySelector(".sortReason")?.textContent??null;
@@ -55,21 +59,27 @@ const {pathToFileURL}=require("node:url");
     assert.equal((await p.evaluate(()=>commands.filter(command=>command.op==="steamStats").length)),1);
     for(let i=0;i<12;i++)await p.clock.runFor(3100);
     assert.deepEqual((await p.evaluate(()=>commands.filter(command=>command.op==="steamStats").map(command=>command.id))).sort(),[1,2,3,4,5,6]);
-    const sorted={Finished:"Completed",Waiting:"On hold","Barely tried":"Backlog",Arena:"Endless","Duo story":"Archived",
-      "Given up":"Dropped",Resting:"Paused",Chosen:"On hold",Old:"Completed"};
+    const sorted={Finished:"Completed",Waiting:"On hold","Barely tried":"Archived",Arena:"Endless","Duo story":"Completed",
+      "Given up":"Archived",Resting:"Paused",Chosen:"On hold",Old:"Completed"};
     assert.deepEqual(await statuses(),sorted);
     assert.deepEqual(await p.locator("#page .tabs button",{hasText:"On hold"}).locator("small").getAttribute("data-count"),"2");
     await p.locator("#page .tabs").getByRole("button",{name:"More"}).click();
-    assert.equal(await p.getByRole("button",{name:"Dropped",exact:true}).locator("small").getAttribute("data-count"),"1");
+    assert.equal(await p.getByRole("button",{name:"Archived",exact:true}).locator("small").getAttribute("data-count"),"2");
     await p.keyboard.press("Escape");
     assert.equal(await reason("Finished"),"Sorted into Completed: 41 of 46 achievements");
-    assert.equal(await reason("Given up"),"Sorted into Dropped: 5h 0m played, not played for over 2 years");
+    assert.equal(await reason("Given up"),"Sorted into Archived: 5h 0m played, not played for over 2 years");
+    assert.equal(await reason("Duo story"),"Sorted into Completed: unlocked “Award 0”");
+    const endings=await p.evaluate(()=>["Complete the game","Beat the main story.","Finished the campaign on Hard difficulty","Defeat the final boss","See the true ending","Complete the final mission",
+      "Complete the game tutorial","Finish the game with 10 goals","Complete the campaign mission Dawn","Finish the story of the old miller","Win a match","Complete the prologue",""]
+      .map(description=>!!endingAchievement([{achieved:1,name:"x",description}])));
+    assert.deepEqual(endings,[...Array(6).fill(true),...Array(7).fill(false)]);
+    assert.equal(await p.evaluate(()=>endingAchievement([{achieved:0,name:"x",description:"Complete the game"}])),"");
     assert.equal(await reason("Waiting"),"On hold: 20h 0m played, not played for 100 days");
     assert.equal(await reason("Resting"),null);
     assert.equal(await reason("Chosen"),null);
     // Choosing Automatic sorts the game, choosing a status keeps it.
     await p.getByLabel("Game status").selectOption("");
-    assert.match(await p.locator(".sortReason").textContent(),/^Sorted into Dropped/);
+    assert.match(await p.locator(".sortReason").textContent(),/^Sorted into Archived/);
     await p.getByLabel("Game status").selectOption("On hold");
     assert.equal(await p.locator(".sortReason").count(),0);
     // Nothing the sorting decides is saved, so nothing of it can reach the server.
@@ -83,6 +93,18 @@ const {pathToFileURL}=require("node:url");
     assert.deepEqual([...new Set(Object.entries(await statuses()).filter(([name])=>name!=="Resting").map(([,status])=>status))],["On hold"]);
     await p.getByLabel("Sort On hold games into categories").check();
     assert.deepEqual(await statuses(),sorted);
+    // Finished games that Steam can't tell are ticked in one list and saved like a status chosen by hand.
+    await p.keyboard.press("Escape");
+    await p.evaluate(()=>go("Library"));
+    await p.getByRole("button",{name:"Mark finished games"}).click();
+    assert.deepEqual(await p.locator(".finishedList span").allTextContents(),["Arena","Resting","Waiting","Given up","Barely tried"]);
+    assert(await p.getByRole("button",{name:"Mark as Completed"}).isDisabled());
+    await p.getByLabel("Search played games").fill("given");
+    assert.equal(await p.locator(".finishedList label:visible").count(),1);
+    await p.locator(".finishedList label:visible input").check();
+    await p.getByRole("button",{name:"Mark as Completed"}).click();
+    assert.deepEqual(await statuses(),{...sorted,"Given up":"Completed"});
+    assert.deepEqual(await p.evaluate(()=>localSyncLibrary().games["steam:6"]),{status:"Completed"});
     assert.deepEqual(errors,[]);
     console.log("Automatic sorting of On hold games passed");
   }finally{await browser.close()}
