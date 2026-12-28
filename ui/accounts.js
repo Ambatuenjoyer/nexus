@@ -275,13 +275,11 @@ function libraryInactivitySetting(){
     </select></label>`+
     settingSwitch("Sort On hold games into categories","A status you chose yourself always stays.",sortsOnHold(),"setSortOnHold(this.checked)")+
     `<ul class="sortRules">
-    <li><b>Completed</b> 80% of the achievements or more</li>
-    <li><b>Backlog</b> less than 2 hours played</li>
+    <li><b>Completed</b> the achievement for the ending, or 80% of all achievements</li>
     <li><b>Endless</b> online games without an ending</li>
-    <li><b>Dropped</b> less than 10 hours played, not touched for a year</li>
-    <li><b>Archived</b> played for longer, not touched for a year</li>
+    <li><b>Archived</b> not touched for a year, finished or not</li>
     <li><b>On hold</b> everything else</li></ul>
-    <p>Games move to Paused after 14 days. The game page shows why a game was sorted. Choose Automatic there to clear a status you chose.</p>`;
+    <p>Games move to Paused after 14 days. Nexus never moves a game to Dropped by itself. The game page shows why a game was sorted. Choose Automatic there to clear a status you chose.</p>`;
 }
 function setRestartDays(value){
   prefs.restartDays=Number(value)===60?60:30;
@@ -1035,7 +1033,7 @@ function localGrid(){
   const home=area==="Library" && !query.value && !store && !installed;
   page.innerHTML=`${home ? libraryHome('<div class="localShelf"></div>') : ""}
     <div class="bar libraryHead"><h1>${area==="Library"?"My library":area}<small>${rows.length}</small></h1>${home?librarySummary():""}
-    <div class="localActions"><button onclick="go('Not installed')">Not installed · ${realGames().filter(g=>!g.id).length}</button><button onclick="refreshLocal()">Rescan</button><button onclick="launcher('pick')">＋ Add game</button><button onclick="connections()">Connections</button></div></div>
+    <div class="localActions"><button onclick="go('Not installed')">Not installed · ${realGames().filter(g=>!g.id).length}</button><button onclick="markFinished()">Mark finished games</button><button onclick="refreshLocal()">Rescan</button><button onclick="launcher('pick')">＋ Add game</button><button onclick="connections()">Connections</button></div></div>
     ${ownershipCached?"<small>Steam ownership and playtime from the last successful sync</small>":""}
     <div class="libraryBar">${statusTabs()}<div class="chips">${store?button(store,"store='';render()","x"):""}${installed?button("Installed","installed=false;render()","x"):""}</div><div class="tools">${libraryTools(["Default","Title","Playtime","Recent"])}</div></div>
     <div id="localResults" class="${prefs.view}"></div>`;

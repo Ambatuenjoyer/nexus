@@ -455,3 +455,12 @@ header .avatar { position:relative; overflow:hidden; display:grid; place-items:c
 /* What each category means in Settings > Library. */
 .sortRules { list-style:none; margin:4px 0 12px; padding:0; font-size:13px; line-height:22px; color:var(--dim) }
 .sortRules b { display:inline-block; width:92px; font-weight:600; color:var(--text) }
+
+.finishedList { max-height:min(48vh,460px); margin:12px 0 0; overflow:auto }
+.finishedList label { display:flex; align-items:center; gap:12px; padding:9px 10px; border-radius:10px; font-size:14px; cursor:pointer }
+.finishedList label[hidden] { display:none }
+.finishedList label:hover { background:color-mix(in srgb,var(--text) 6%,transparent) }
+.finishedList input { flex:none; width:16px; height:16px; margin:0; accent-color:var(--accent) }
+.finishedList span { min-width:0; overflow-wrap:anywhere }
+.finishedList small { margin-left:auto; flex:none; color:var(--dim) }
+#finishedGames > input { width:100%; box-sizing:border-box; height:40px; padding:0 14px; border:0; border-radius:12px; font-size:14px; color:var(--text); background:color-mix(in srgb,var(--text) 8%,transparent) }
