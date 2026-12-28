@@ -1,7 +1,9 @@
-name: Server update
+name: Server
 on:
   push:
-    paths: [server/**, tests/test_*.py, .github/workflows/server-update.yml]
+    paths: [server/**, tests/test_*.py, tests/check-container.sh, .github/workflows/server-update.yml]
+  schedule:
+    - cron: 17 4 1 * * # Picks up security fixes in Python and Debian every month.
 permissions:
   contents: read
 jobs:
@@ -11,7 +13,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: python -B -m unittest tests.test_profile tests.test_dashboard tests.test_home_assistant
+      - run: python -B -m unittest tests.test_profile tests.test_dashboard tests.test_home_assistant tests.test_accounts
   windows:
     runs-on: windows-2022
     timeout-minutes: 10
@@ -20,3 +22,24 @@ jobs:
       - name: Windows side of the update
         shell: powershell
         run: .\server\update\check.ps1
+  container:
+    needs: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/ambatuenjoyer/nexus-server
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:latest" -t "$IMAGE:build-$GITHUB_RUN_NUMBER" server
+      - run: tests/check-container.sh "$IMAGE:latest"
+      - name: Publish the container
+        if: github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:build-$GITHUB_RUN_NUMBER"
+          docker push "$IMAGE:latest"

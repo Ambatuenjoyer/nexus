@@ -1,16 +1,14 @@
 services:
-  nexus-stats:
-    build: .
+  nexus-server:
+    image: ghcr.io/ambatuenjoyer/nexus-server:latest
+    # To run your own changes, replace the line above with: build: .
+    container_name: nexus-server
     restart: unless-stopped
     environment:
       NEXUS_ALLOW_PASSWORD_SIGNUP: ${NEXUS_ALLOW_PASSWORD_SIGNUP:-0}
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
     ports:
       - "127.0.0.1:8086:8080"
     volumes:
-      - type: bind
-        source: ${NEXUS_DATA_PATH:-/mnt/cache/Nexus}
-        target: /data
-        bind:
-          create_host_path: false
-      - ./nexus-token:/run/secrets/nexus-token:ro
+      - ${NEXUS_DATA_PATH:-./data}:/data
     read_only: true

@@ -49,13 +49,14 @@ Your library, notes and recordings stay on your PC, unless you connect a server 
 | [`ui`](ui) | The pages it shows |
 | [`server`](server) | The optional home server for sync, backups and My stats |
 | [`installer`](installer) | The setup and its update check |
+| [`templates`](templates) | The Unraid entry for the server |
 | [`tests`](tests) | Checks that run before every release |
 | [`tools`](tools) | Screenshots, icon and browser preview |
 | [`docs`](docs) | [How Nexus works](docs/guide.md), [building and testing](docs/development.md), [roadmap](docs/roadmap.md) |
 
-## Licences
+## Licence
+
+Nexus is free software under the [AGPL-3.0](LICENSE). You may use, change and share it. Share changed versions under the same licence, with their source code. It includes:
 
 - Icons: [Lucide](installer/licenses/Lucide-LICENSE.txt), ISC
 - FPS readings: [PresentMon](installer/licenses/PresentMon-LICENSE.txt) by Intel, MIT
-
-No licence has been chosen for the rest yet, so please ask before reusing it.

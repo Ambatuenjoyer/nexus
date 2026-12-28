@@ -6,7 +6,10 @@ import json
 import os
 import re
 import secrets
+import signal
 import sqlite3
+import sys
+import threading
 import time
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,10 +49,15 @@ def home_assistant_request(url, token, path, body=None):
 MAX_BODY = 8 * 1024 * 1024
 LAUNCHER_ORIGIN = "https://launcher.nexus.example"
 TOKEN_LIFETIME = 30 * 24 * 60 * 60
+SIGN_IN_ATTEMPTS = 10
+SIGN_IN_WINDOW = 15 * 60
+# Hashing a password is slow on purpose, so a flood of sign-ins must not take every processor core.
+HASHING = threading.BoundedSemaphore(2)
 
 
 def password_hash(password, salt):
-    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8", errors="surrogatepass"), salt, 600_000)
+    with HASHING:
+        return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8", errors="surrogatepass"), salt, 600_000)
 
 
 def token_hash(token):
@@ -233,6 +241,9 @@ class ActivityHandler(BaseHTTPRequestHandler):
             self.reply(400, {"error": "Use a 3–48 character username and a password of at least 12 characters"})
             return
         username = username.lower()
+        if not registering and not self.server.may_sign_in(self.client_address[0], username):
+            self.reply(429, {"error": "Too many attempts. Try again in 15 minutes"})
+            return
         try:
             with closing(sqlite3.connect(self.server.database)) as db, db:
                 if registering:
@@ -246,6 +257,7 @@ class ActivityHandler(BaseHTTPRequestHandler):
                         self.reply(401, {"error": "Invalid username or password"})
                         return
                     account = row[0]
+                    self.server.attempts.pop((self.client_address[0], username), None)
                 token = secrets.token_urlsafe(32)
                 now = int(time.time())
                 db.execute("DELETE FROM login_tokens WHERE expires <= ?", (now,))
@@ -268,7 +280,10 @@ class ActivityHandler(BaseHTTPRequestHandler):
     def register(self, db, username, password, data):
         authorized_setup=self.valid_setup_token(data.get("setupToken"))
         device = data.get("device")
-        if not authorized_setup and (not self.server.password_signup or device is not None):
+        db.execute("BEGIN IMMEDIATE")
+        # Whoever sets up an empty server creates its first account. After that, sign-up is closed unless it was opened.
+        open_signup = self.server.password_signup or not db.execute("SELECT 1 FROM accounts").fetchone()
+        if not authorized_setup and (not open_signup or device is not None):
             self.reply(403, {"error": "Account registration is disabled or requires migration authorization"})
             return None
         if device is not None and (not isinstance(device, str) or not re.fullmatch(UUID, device)):
@@ -603,6 +618,21 @@ class ActivityHandler(BaseHTTPRequestHandler):
         self.reply(200, library)
 
 
+class NexusServer(ThreadingHTTPServer):
+    def may_sign_in(self, address, username):
+        now = time.monotonic()
+        with self.attempts_lock:
+            for key, times in list(self.attempts.items()):
+                if now - times[-1] > SIGN_IN_WINDOW:
+                    del self.attempts[key]
+            times = self.attempts.setdefault((address, username), [])
+            times[:] = [at for at in times if now - at <= SIGN_IN_WINDOW]
+            if len(times) >= SIGN_IN_ATTEMPTS:
+                return False
+            times.append(now)
+            return True
+
+
 def server(address, database, token):
     with closing(sqlite3.connect(database)) as db, db:
         db.executescript("""CREATE TABLE IF NOT EXISTS sessions (
@@ -632,7 +662,8 @@ def server(address, database, token):
             db.execute("ALTER TABLE game_files ADD COLUMN size INTEGER")
         if "digest" not in columns:
             db.execute("ALTER TABLE game_files ADD COLUMN digest TEXT")
-    result = ThreadingHTTPServer(address, ActivityHandler)
+    result = NexusServer(address, ActivityHandler)
+    result.attempts, result.attempts_lock = {}, threading.Lock()
     result.database = database
     result.tracker = SteamTracker(database)
     result.authorization = ("Bearer " + token).encode("utf-8")
@@ -640,10 +671,43 @@ def server(address, database, token):
     return result
 
 
-if __name__ == "__main__":
-    token = Path(os.environ.get("NEXUS_TOKEN_FILE", "/run/secrets/nexus-token")).read_text().strip()
+def setup_token():
+    """Only servers from before accounts existed need this token. Without a file, nothing matches it."""
+    try:
+        token = Path(os.environ.get("NEXUS_TOKEN_FILE", "/run/secrets/nexus-token")).read_text().strip()
+    except FileNotFoundError:
+        return secrets.token_urlsafe(32)
     if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", token):
         raise SystemExit("Supply a 32–128 character URL-safe token file")
-    with server(("0.0.0.0", 8080), "/data/nexus.sqlite3", token) as service:
+    return token
+
+
+def leave_root(data):
+    """The container starts as root only to find out who owns the data, and then runs as that user."""
+    if os.getuid() != 0:
+        return
+    database = data / "nexus.sqlite3"
+    owner = (database if database.exists() else data).stat()
+    user, group = owner.st_uid, owner.st_gid
+    if user == 0:
+        user, group = 99, 100  # Unraid's nobody and users
+        for path in (data, *data.rglob("*")):
+            os.chown(path, user, group, follow_symlinks=False)
+    os.setgroups([])
+    os.setgid(group)
+    os.setuid(user)
+
+
+if __name__ == "__main__":
+    data, token = Path("/data"), setup_token()
+    leave_root(data)
+    os.umask(0o077)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit())
+    try:
+        service = server(("0.0.0.0", 8080), data / "nexus.sqlite3", token)
+    except sqlite3.OperationalError as error:
+        raise SystemExit(f"User {os.getuid()} cannot use the data folder: {error}")
+    with service:
+        print(f"Nexus server is running as user {os.getuid()}", flush=True)
         service.tracker.start()
         service.serve_forever()
