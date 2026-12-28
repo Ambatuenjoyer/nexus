@@ -214,6 +214,8 @@ const navigation = () =>
   ["Library", ...steamTabs, "Activity", ...statsTab]
     .map((n) => button(n, "go('" + n + "')", "", n === area))
     .join("");
+// The game the sidebar last scrolled to, and the category it was in then.
+let railShown = null;
 function nav() {
   document.body.dataset.area=area;
   if (hybrid) {
@@ -224,6 +226,10 @@ function nav() {
   query.placeholder="Search games…";
   query.setAttribute("aria-label",query.placeholder.slice(0,-1));
   const local = window.localLibraryActive?.();
+  const shown = selected ? selected.key ?? selected.id : null;
+  const opened = shown !== null && shown !== railShown?.game;
+  if (shown === null) railShown = null;
+  else if (opened) railShown = { game: shown, group: selected.status };
   wallpaper(local ? localWallpaper() : selected ?? games[recent[0]]);
   $("nav").innerHTML = navigation();
   $("aside").innerHTML =
@@ -262,7 +268,8 @@ function nav() {
   }
   $(".rail").scrollTop = y;
   const a = $(".rail .active");
-  if (a) {
+  // Only a newly opened game is brought into view. Moving it to another category leaves the sidebar where it is.
+  if (a && opened) {
     const rail = $(".rail"),
       y = a.getBoundingClientRect().top - rail.getBoundingClientRect().top;
     if (y < 0 || y + a.offsetHeight > rail.clientHeight)

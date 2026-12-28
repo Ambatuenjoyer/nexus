@@ -8,7 +8,7 @@ for name in ['style','hybrid','web','library','discovery','reviews','luma','page
     html=html.replace(f'<link rel="stylesheet" href="{name}.css">','<style>'+(ui/(name+'.css')).read_text(encoding='utf-8')+'</style>')
 if hybrid:
     html=html.replace('Nexus · Library','Nexus · Hybrid')
-for n in ['icons','hybrid','stage','app','catalog','reviews','settings','trends','accounts','sorting','sync','my-stats','updates','steam','web'] if hybrid else ['icons','app','catalog','reviews','settings']:
+for n in ['icons','hybrid','stage','app','catalog','reviews','settings','trends','accounts','sorting','moving','sync','my-stats','updates','steam','web'] if hybrid else ['icons','app','catalog','reviews','settings']:
     source=(ui/(n+'.js')).read_text(encoding='utf-8')
     html=html.replace(f'<script src="{n}.js"></script>','<script>'+source+'</script>')
 logo = base64.b64encode((ui/'orbit.svg').read_bytes()).decode()

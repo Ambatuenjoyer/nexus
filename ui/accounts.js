@@ -468,6 +468,7 @@ function localCard(t,small=false){
   card.append(poster);
   card.append(localNode(small?"span":"b",t.name),localNode("small",small?(t.minutes!=null?sidebarHours(t.minutes):t.platform):
     [t.platform, ...(t.id?[]:[t.imported?"Imported · Not installed":"Not installed"]), ...(prefs.view==="list"?[t.status]:[]), ...(t.minutes!=null?[sidebarHours(t.minutes)]:[])].join(" · ")));
+  if(pickedGames.has(t.key))card.classList.add("picked");
   return card;
 }
 // Luma's Games menu shows the installed games, last played first.
@@ -662,7 +663,7 @@ function drawDetails(t,tab,keep){
     saveLocal(t.key,"status",gameStatus.value);
     t.status=localStatus(t,Date.now(),gameStatus.value);
     paintSortReason(t);
-    nav();
+    keepListPlaces([t.key],nav);
   };
   $("#localFavorite").onclick=e=>{
     t.fav=!t.fav;
@@ -1058,7 +1059,7 @@ function localRailView(){
         list.hidden=folded;
         if(!folded&&!list.childElementCount)list.append(...group.map(t=>localCard(t,true)));
       }
-      toggle(!filtering&&!!prefs.railFolded?.[name]&&!group.some(t=>t.key===selected?.key));
+      toggle(!filtering&&!!prefs.railFolded?.[name]&&!(selected && railShown?.group===name));
       section.append(header,list);rail.append(section);
     }
   }
@@ -1079,7 +1080,7 @@ function localGrid(){
   const home=area==="Library" && !query.value && !store && !installed;
   page.innerHTML=`${home ? libraryHome('<div class="localShelf"></div>') : ""}
     <div class="bar libraryHead"><h1>${area==="Library"?"My library":area}<small>${rows.length}</small></h1>${home?librarySummary():""}
-    <div class="localActions"><button onclick="go('Not installed')">Not installed · ${realGames().filter(g=>!g.id).length}</button><button onclick="markFinished()">Mark finished games</button><button onclick="refreshLocal()">Rescan</button><button onclick="launcher('pick')">＋ Add game</button><button onclick="connections()">Connections</button></div></div>
+    <div class="localActions"><button onclick="go('Not installed')">Not installed · ${realGames().filter(g=>!g.id).length}</button><button onclick="startPicking()">Select games</button><button onclick="markFinished()">Mark finished games</button><button onclick="refreshLocal()">Rescan</button><button onclick="launcher('pick')">＋ Add game</button><button onclick="connections()">Connections</button></div></div>
     ${ownershipCached?"<small>Steam ownership and playtime from the last successful sync</small>":""}
     <div class="libraryBar">${statusTabs()}<div class="chips">${store?button(store,"store='';render()","x"):""}${installed?button("Installed","installed=false;render()","x"):""}</div><div class="tools">${libraryTools(["Default","Title","Playtime","Recent"])}</div></div>
     <div id="localResults" class="${prefs.view}"></div>`;
