@@ -1,5 +1,5 @@
-// The Store and Steam profile tabs. Windows lays Steam's own pages over #steamFrame (SteamPages.cs).
-let steamAddress="", steamPlaced="";
+// The Store and Community tabs. Windows lays Steam's own pages over #steamFrame (SteamPages.cs).
+let steamNext=null, steamPlaced=""; // steamNext is a command for the page once it is in place.
 const steamState={};
 function steamCommand(draft,url){
   window.launcher?.("steamGo",{draft,url});
@@ -8,12 +8,17 @@ function steamCommand(draft,url){
 function openSteamAddress(url){
   if(!window.launcher || !URL.canParse(url))return false;
   const {protocol,hostname}=new URL(url);
-  const tab={"store.steampowered.com":"Store","steamcommunity.com":"Steam profile"}[hostname];
+  const tab={"store.steampowered.com":"Store","steamcommunity.com":"Community"}[hostname];
   if(protocol!=="https:" || !tab)return false;
-  steamAddress=url;
+  steamNext=["open",url];
   if(modal.open)modal.close();
   go(tab);
   return true;
+}
+// Windows knows the linked account, or lets Steam pick the signed-in one.
+function openSteamProfile(){
+  steamNext=["profile"];
+  go("Community");
 }
 function steamPage(){
   page.className="steamPage";
@@ -28,8 +33,8 @@ function steamPage(){
     bar.append(step);
   }
   if(area==="Store")bar.append(buttonNode("Store home",()=>steamCommand("home")));
-  else bar.append(buttonNode("My profile",()=>steamCommand("home")),
-    buttonNode("Community",()=>steamCommand("open","https://steamcommunity.com/")));
+  else bar.append(buttonNode("Community home",()=>steamCommand("home")),
+    buttonNode("My profile",()=>steamCommand("profile")));
   const host=localNode("span","");
   host.id="steamHost";
   host.setAttribute("role","status");
@@ -73,9 +78,9 @@ function placeSteam(){
     steamPlaced=placed;
     window.launcher("steamPlace",args);
   }
-  if(!covered && steamAddress){
-    steamCommand("open",steamAddress);
-    steamAddress="";
+  if(!covered && steamNext){
+    steamCommand(...steamNext);
+    steamNext=null;
   }
 }
 const steamResize=new ResizeObserver(placeSteam);
