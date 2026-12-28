@@ -27,9 +27,10 @@ partial class BrowserHost {
         try{return page.View.IsDisposed?null:page.View.CoreWebView2;}
         catch(InvalidOperationException){return null;}
     }
-    string SteamHome(string tab){
-        if(tab=="Store")return "https://store.steampowered.com/";
-        if(tab!="Steam profile")return null;
+    static string SteamHome(string tab){
+        return tab=="Store"?"https://store.steampowered.com/":tab=="Community"?"https://steamcommunity.com/":null;
+    }
+    string SteamProfile(){
         var identity=SteamIdentity();
         // Without a linked account Steam sends "my" to the signed-in profile, or to its sign-in page.
         return "https://steamcommunity.com/"+(identity==""?"my/":"profiles/"+identity+"/");
@@ -187,9 +188,9 @@ partial class BrowserHost {
         var page=steamShown;
         if(page==null)return;
         var core=SteamCore(page);
-        if(command=="open" || command=="home"){
+        if(command=="open" || command=="home" || command=="profile"){
             Uri address;
-            if(!Uri.TryCreate(command=="home"?SteamHome(page.Tab):url,UriKind.Absolute,out address) || !SteamAddress(address))return;
+            if(!Uri.TryCreate(command=="home"?SteamHome(page.Tab):command=="profile"?SteamProfile():url,UriKind.Absolute,out address) || !SteamAddress(address))return;
             page.Address=address.AbsoluteUri;
             if(core!=null)core.Navigate(page.Address);
             return;
@@ -202,7 +203,7 @@ partial class BrowserHost {
     }
     // Loads the live Steam sites without signing in. Runs in --test with NEXUS_TEST_STEAM=1.
     async Task SteamTest(){
-        foreach(var tab in new[]{"Store","Steam profile"}){
+        foreach(var tab in new[]{"Store","Community"}){
             await shell.ExecuteScriptAsync("go("+json.Serialize(tab)+")");
             SteamPage page=null;
             for(int i=0;i<150 && (page==null || SteamCore(page)==null ||
@@ -217,7 +218,7 @@ partial class BrowserHost {
             using(var picture=new Bitmap(ClientSize.Width,ClientSize.Height))
             using(var graphics=Graphics.FromImage(picture)){
                 graphics.CopyFromScreen(PointToScreen(Point.Empty),Point.Empty,ClientSize);
-                picture.Save(Path.Combine(Application.StartupPath,"steam-"+(tab=="Store"?"store":"profile")+".png"));
+                picture.Save(Path.Combine(Application.StartupPath,"steam-"+(tab=="Store"?"store":"community")+".png"));
             }
             // The page must not reach the launcher or lead it to another site.
             await page.View.ExecuteScriptAsync("try{chrome.webview.postMessage({op:'winMin'})}catch(e){}");
@@ -233,6 +234,11 @@ partial class BrowserHost {
             await Task.Delay(300);
             if(!page.View.Visible)throw new Exception(tab+" stayed hidden");
         }
+        // The profile menu opens the profile in the Community tab. Signed out, Steam answers with its sign-in page.
+        await shell.ExecuteScriptAsync("openSteamProfile()");
+        for(int i=0;i<100 && new Uri(SteamCore(steamShown).Source).AbsolutePath=="/";i++)await Task.Delay(200);
+        var profile=new Uri(SteamCore(steamShown).Source);
+        if(steamShown.Tab!="Community" || !SteamAddress(profile) || profile.AbsolutePath=="/")throw new Exception("Steam profile opened "+profile);
         // Ending the shared browser process brings the open tab back.
         var lost=steamShown;
         System.Diagnostics.Process.GetProcessById((int)SteamCore(lost).BrowserProcessId).Kill();

@@ -1,4 +1,4 @@
-// Checks the Store and Steam profile tabs against a simulated Windows host. Steam itself is not loaded.
+// Checks the Store and Community tabs against a simulated Windows host. Steam itself is not loaded.
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
@@ -36,7 +36,7 @@ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg
     const last=()=>page.evaluate(()=>fakeHost.steam.at(-1));
     const placed=async test=>page.waitForFunction(test);
     const tab=name=>page.locator("header nav").getByRole("button",{name,exact:true});
-    assert.deepEqual(await page.locator("header nav button").allTextContents(),["Library","Store","Steam profile","Activity","My stats"]);
+    assert.deepEqual(await page.locator("header nav button").allTextContents(),["Library","Store","Community","Activity","My stats"]);
     assert.equal(await page.evaluate(()=>fakeHost.steam.length),0);
 
     await tab("Store").press("Enter");
@@ -73,10 +73,21 @@ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg
     await placed(()=>fakeHost.steam.at(-1).bounds?.[0]<100);
     await page.locator("#toggle").click();
 
-    await tab("Steam profile").click();
-    assert.equal((await last()).draft,"Steam profile");
-    await page.getByRole("button",{name:"Community",exact:true}).click();
-    assert.deepEqual(await last(),{op:"steamGo",draft:"open",url:"https://steamcommunity.com/"});
+    await tab("Community").click();
+    assert.equal((await last()).draft,"Community");
+    await page.getByRole("button",{name:"Community home",exact:true}).click();
+    assert.equal((await last()).draft,"home");
+    // The profile menu opens the profile in the Community tab, also while that tab is open.
+    for(const from of ["Community","Library"]){
+      await tab(from).click();
+      await page.getByRole("button",{name:"Profile",exact:true}).click();
+      await placed(()=>!fakeHost.steam.at(-1).bounds);
+      await page.locator("#profileMenu").getByRole("button",{name:"Steam profile"}).click();
+      const [place,open]=await page.evaluate(()=>fakeHost.steam.slice(-2));
+      assert(place.draft==="Community" && place.bounds);
+      assert.deepEqual([open.op,open.draft],["steamGo","profile"]);
+      assert(await tab("Community").evaluate(button=>button.classList.contains("active")));
+    }
     // A library update must not disturb the open page.
     const count=await page.evaluate(()=>{fakeHost.say({installedGames:[]});return fakeHost.steam.length});
     await page.waitForTimeout(100);
@@ -105,6 +116,6 @@ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg
       await page.screenshot({path:process.argv[2].replace(".png","-small.png")});
     }
     assert.deepEqual(errors,[]);
-    console.log("Store and Steam profile tabs passed");
+    console.log("Store and Community tabs passed");
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exit(1)});

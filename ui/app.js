@@ -202,7 +202,7 @@ function setWallpaperImage(image) {
 }
 const steamStoreUrl = "https://store.steampowered.com/";
 // Tabs with Steam's own pages. Only the Windows launcher can show them.
-const steamTabs = location.origin === "https://launcher.nexus.example" ? ["Store", "Steam profile"] : [];
+const steamTabs = location.origin === "https://launcher.nexus.example" ? ["Store", "Community"] : [];
 // My stats needs the scripts that only the Nexus layout loads.
 const statsTab = hybrid ? ["My stats"] : [];
 const inLibrary = () => !["Activity", ...statsTab, ...steamTabs].includes(area);

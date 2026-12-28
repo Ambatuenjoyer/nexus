@@ -259,7 +259,7 @@ partial class BrowserHost : Form {
         Send(new {frame=true,glass,launcher=true,maximized=false});
         await WaitForPage("!!window.launcher && !!document.querySelector('.winButtons')","Launcher start");
         if(await shell.ExecuteScriptAsync("(()=>{const a=document.querySelector('.winButtons').getBoundingClientRect(),b=document.querySelector('header').getBoundingClientRect();return Math.abs(a.top+a.height/2-b.top-b.height/2)<2 && a.right<=innerWidth+1})()")!="true"){Fail("Caption alignment");return;}
-        if(await shell.ExecuteScriptAsync("[...document.querySelectorAll('header nav button')].map(b=>b.textContent.trim()).join()")!="\"Library,Store,Steam profile,Activity,My stats\""){Fail("Navigation");return;}
+        if(await shell.ExecuteScriptAsync("[...document.querySelectorAll('header nav button')].map(b=>b.textContent.trim()).join()")!="\"Library,Store,Community,Activity,My stats\""){Fail("Navigation");return;}
         for(int j=0;j<90 && await shell.ExecuteScriptAsync("typeof scanBusy==='boolean'&&!scanBusy")!="true";j++)
             await System.Threading.Tasks.Task.Delay(150);
         foreach(var game in installed.Values){

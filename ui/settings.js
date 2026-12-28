@@ -86,7 +86,7 @@ function profile() {
   const synced = !!window.nexusTransport;
   const items = [
     ...statsTab.map((name) => [name, "sparkles", () => go(name)]),
-    ...steamTabs.filter((name) => window.launcher && name === "Steam profile").map((name) => [name, "users", () => go(name)]),
+    ...(window.launcher && steamTabs.length ? [["Steam profile", "users", openSteamProfile]] : []),
     [],
     ...(synced && nexusAccount ? [["Sync and restore", "rotate-cw", openActivityBackup], ["Cloud files", "hard-drive", openCloudFiles]] : []),
     ...(window.launcher ? [["Accounts", "link", () => settings("Accounts")]] : []),
