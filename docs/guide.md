@@ -42,7 +42,7 @@ Enter the server's address in **Settings > Server**. It is saved on this PC only
 
 ## Updates
 
-An installed Nexus looks for a new build every three hours in this repository's releases. It downloads the same setup, compares it with GitHub's SHA-256 checksum, unpacks it next to the program and installs it at the next start, from **Settings > Updates**, or after ten minutes in the tray. It waits while a game, a full-screen program or a recording runs. If the new build does not show a working page, the updater brings the previous one back and skips that build. Copies that were unpacked or built by hand do not update themselves.
+An installed Nexus looks for a new build every three hours in this repository's releases. It downloads the same setup, compares it with GitHub's SHA-256 checksum, unpacks it next to the program and installs it at the next start, from **Settings > Updates**, or after ten minutes in the tray. In the tray it waits while a game with a window, a full-screen program or a recording runs. **Restart to update** names the running game and offers **Update anyway**, which leaves the game open. If the new build does not show a working page, the updater brings the previous one back and skips that build. Copies that were unpacked or built by hand do not update themselves.
 
 Library, sign-ins and recordings stay in `%LOCALAPPDATA%\Nexus\Profiles`, outside the program, through updates and removal.
 

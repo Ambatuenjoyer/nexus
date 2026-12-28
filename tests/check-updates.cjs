@@ -22,7 +22,7 @@ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg
     const host=window.fakeHost={ops:[],address:"tower.local",update:{build:20,installed:true,busy:false,ready:0,previous:19,status:"Nexus is up to date."},
       say:data=>listeners.forEach(listener=>listener({data}))};
     window.chrome={...window.chrome,webview:{addEventListener:(type,listener)=>listeners.push(listener),postMessage:m=>{
-      host.ops.push(m.op);
+      host.ops.push(m.op);host.last=m;
       setTimeout(()=>{
         if(m.op==="nexusSession")host.say({nexusReply:m.pid,status:200,body:"null"});
         if(m.op==="nexusHomeServer"){
@@ -46,6 +46,10 @@ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg
   await page.getByText("Build 21 is downloaded.").waitFor();
   await page.locator("#updates").getByRole("button",{name:"Restart to update"}).click();
   assert.ok(await page.evaluate(()=>fakeHost.ops.includes("updateInstall")));
+  await page.evaluate(()=>fakeHost.say({update:{...fakeHost.update,ready:21,blocked:"updateInstall",status:"Test game (TestGame) is running. Restarting Nexus does not close it."}}));
+  await page.getByText("Test game (TestGame) is running.").waitFor();
+  await page.locator("#updates").getByRole("button",{name:"Update anyway"}).click();
+  assert.deepEqual(await page.evaluate(()=>[fakeHost.last.op,fakeHost.last.draft]),["updateInstall","anyway"]);
   if(process.env.PICTURE)await page.screenshot({path:process.env.PICTURE});
   // Release text comes from outside and must stay text.
   await page.evaluate(()=>fakeHost.say({update:{...fakeHost.update,status:"<img src=x onerror=alert(1)>"}}));

@@ -14,9 +14,9 @@ function updateLine(tag, text) {
   node.textContent = text;
   return node;
 }
-function updateButton(text, op) {
+function updateButton(text, op, detail) {
   const node = updateLine("button", text);
-  node.onclick = () => launcher(op);
+  node.onclick = () => launcher(op, detail);
   node.disabled = updateState.busy;
   return node;
 }
@@ -33,7 +33,8 @@ function updateContent() {
   }
   const row = document.createElement("div");
   row.className = "updateActions";
-  if (s.ready) row.append(updateButton("Restart to update", "updateInstall"));
+  if (s.blocked) row.append(updateButton(s.blocked === "updateBack" ? "Go back anyway" : "Update anyway", s.blocked, {draft: "anyway"}));
+  else if (s.ready) row.append(updateButton("Restart to update", "updateInstall"));
   row.append(updateButton("Check now", "updateCheck"));
   if (s.previous) row.append(updateButton(`Go back to build ${s.previous}`, "updateBack"));
   parts.push(row);

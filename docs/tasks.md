@@ -206,7 +206,9 @@
 - [x] Installer for the signed-in user, Luma icon, automatic updates with checksum and automatic return to the previous build. installer/check-update.ps1 covers them on Windows Server 2022 with a local stand-in for GitHub.
 - [x] The home server's address moved from the code to Settings > Server. Earlier installs take it from SSH's known_hosts when that holds exactly one home address.
 - [ ] On the Windows 11 PC: install over the unpacked copy, confirm that sign-ins and the server connection carry over, and that FPS recording works with the bundled PresentMon 2.6.1.
-- [ ] Once the repository is public: install the latest release, then watch one real update arrive from GitHub.
+- [x] A real update from GitHub: public build 1 updated itself to build 10 on Windows Server 2022.
+- [x] Updates no longer wait for windowless helpers in game folders, a library scan or a recording whose program lost its window. Restart to update names what is running and offers Update anyway.
+- [ ] See on the Windows 11 PC, with Luma running, that an update installs from the tray.
 
 ### Folders, README and pictures (2026-12-28)
 - [x] Sort the files into src, ui, server, installer, tests, tools and docs. All Chromium and server checks passed from the new places, and the earlier WinUI window compiled on GitHub.
