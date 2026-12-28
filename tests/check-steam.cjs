@@ -36,7 +36,7 @@ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg
     const last=()=>page.evaluate(()=>fakeHost.steam.at(-1));
     const placed=async test=>page.waitForFunction(test);
     const tab=name=>page.locator("header nav").getByRole("button",{name,exact:true});
-    assert.deepEqual(await page.locator("header nav button").allTextContents(),["Library","Store","Steam profile","Activity","My stats"]);
+    assert.deepEqual(await page.locator("header nav button").allTextContents(),["Library","Store","Activity","My stats"]);
     assert.equal(await page.evaluate(()=>fakeHost.steam.length),0);
 
     await tab("Store").press("Enter");
@@ -73,7 +73,14 @@ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg
     await placed(()=>fakeHost.steam.at(-1).bounds?.[0]<100);
     await page.locator("#toggle").click();
 
-    await tab("Steam profile").click();
+    // Steam profile opens from the profile menu, which needs the Steam page to step aside.
+    const avatar=page.getByRole("button",{name:"Profile",exact:true});
+    await avatar.click();
+    await placed(()=>!fakeHost.steam.at(-1).bounds);
+    await page.locator("#profileMenu").getByRole("button",{name:"Steam profile"}).click();
+    await placed(()=>fakeHost.steam.at(-1).bounds);
+    assert.equal(await page.locator("header nav .active").count(),0);
+    assert(await avatar.evaluate(button=>button.classList.contains("active")));
     assert.equal((await last()).draft,"Steam profile");
     await page.getByRole("button",{name:"Community",exact:true}).click();
     assert.deepEqual(await last(),{op:"steamGo",draft:"open",url:"https://steamcommunity.com/"});
@@ -96,6 +103,7 @@ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg
     for(const width of [360,780,1024]){
       await page.setViewportSize({width,height:700});
       await page.evaluate(()=>go("Store"));
+      assert(await avatar.isVisible());
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.querySelector(".steamBar").scrollWidth<=document.querySelector(".steamBar").clientWidth),"width "+width);
     }
     if(process.argv[2]){

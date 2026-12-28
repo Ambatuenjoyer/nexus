@@ -405,6 +405,7 @@ body.luma.glass { --sheet:color-mix(in srgb,var(--luma-surface) 28%,transparent)
 
 /* ---- Profile menu ---- */
 header .avatar { position:relative; overflow:hidden; display:grid; place-items:center; padding:0 }
+header .avatar.active { box-shadow:0 0 0 2px var(--accent) }
 .avatar svg { width:18px; height:18px }
 .avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
 #modal:has(#profileMenu) { width:min(290px,94vw); margin:calc(var(--rim,0px) + 60px) calc(var(--rim,0px) + 10px) auto auto; box-shadow:0 14px 40px #0006 }
@@ -418,7 +419,7 @@ header .avatar { position:relative; overflow:hidden; display:grid; place-items:c
 .profileHead strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:600 }
 .profileHead small { display:block; margin-top:2px; font-size:12px; line-height:1.4; color:var(--dim) }
 #profileMenu > button { justify-content:flex-start; gap:12px; height:38px; padding:0 12px; border-radius:11px; font-size:14px }
-#profileMenu > button:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--text) 9%,transparent) }
+#profileMenu > button:is(:hover,:focus-visible,[aria-current]) { background:color-mix(in srgb,var(--text) 9%,transparent) }
 #profileMenu hr { width:auto; margin:7px 12px; border:0; border-top:1px solid var(--line) }
 @media (max-width:620px) {
   .settings { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) }

@@ -211,7 +211,8 @@ function openDestination(url) {
   window.open(url,"_blank","noopener,noreferrer");
 }
 const navigation = () =>
-  ["Library", ...steamTabs, "Activity", ...statsTab]
+  // Steam profile opens from the profile menu (settings.js).
+  ["Library", ...steamTabs.filter((n) => n !== "Steam profile"), "Activity", ...statsTab]
     .map((n) => button(n, "go('" + n + "')", "", n === area))
     .join("");
 function nav() {
@@ -226,6 +227,7 @@ function nav() {
   const local = window.localLibraryActive?.();
   wallpaper(local ? localWallpaper() : selected ?? games[recent[0]]);
   $("nav").innerHTML = navigation();
+  $(".avatar").classList.toggle("active", area === "Steam profile");
   $("aside").innerHTML =
     `<div class="brand">${logo}Nexus</div><div class="mobileNav">${navigation()}</div>
  <select aria-label="Collections" onchange="go(this.value==='All games'?'Library':this.value)">${options(["All games", "Favorites", "Installed", ...(local?["Not installed"]:[]), "Never played"], area)}</select>

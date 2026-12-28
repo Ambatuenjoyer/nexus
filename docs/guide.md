@@ -16,7 +16,7 @@ Connect Steam opens Steam OpenID in the system browser. Nexus checks the signed 
 
 Library home switches between Continue playing and Popular on Steam. Popular uses Steam's charts and shows labeled samples if they are unavailable.
 
-Nexus has five views: Library, Store, Steam profile, Activity and My stats. Store and Steam profile show Steam's own website inside Nexus, and Steam links open there. Other links open in your default browser. Searching for a game that is not in the library offers a Steam search in Store or a GOG search in your browser.
+The top bar has four views: Library, Store, Activity and My stats. The round button at the top right opens Steam profile, along with your accounts and settings. Store and Steam profile show Steam's own website inside Nexus, and Steam links open there. Other links open in your default browser. Searching for a game that is not in the library offers a Steam search in Store or a GOG search in your browser.
 
 Sign in on Steam's page once. The pages use their own browser profile (%LOCALAPPDATA%\Nexus\Profiles\Steam), which keeps Steam's sign-in cookies but does not save passwords. Nexus does not read the pages, and they cannot send commands to Nexus. They can only show Steam addresses, except during checkout, where PayPal and bank pages may open too. The address is always shown above the page. Sign out from Steam's own menu. Downloads are blocked. If a Steam page crashes, Nexus opens it again. This sign-in is separate from Connect Steam, which only links your SteamID.
 

@@ -74,7 +74,7 @@ header .avatar {align-self:center}
 .recordingPC :is(nav,.mobileNav) button[onclick="go('Activity')"]::before {content:"";width:7px;height:7px;background:#ff6868;border-radius:50%;box-shadow:0 0 8px #f4464666}
 .recorder select,.inside #pcGame,.inside #pcProcess {min-width:0;max-width:100%}
 .stopPC {white-space:normal;text-align:left}
-@media(max-width:510px){.nativeFrame header .avatar,.nativeFrame header .search{display:none}.nativeFrame header .winButtons{margin-left:auto}}.localActions,.integration {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+@media(max-width:510px){.nativeFrame header .search{display:none}.nativeFrame header .avatar{margin-left:auto}}.localActions,.integration {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .localActions small,.integration>div {margin-right:auto}
 .integration {margin:0;padding:12px 0;border-bottom:1px solid var(--line)}
 .integration small,.steamConnect small {display:block;margin:6px 0}
