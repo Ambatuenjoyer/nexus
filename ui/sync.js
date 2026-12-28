@@ -2,7 +2,7 @@
 let nexusAccount, accountScope, syncTimer, syncInterval, syncWork;
 let nexusOffline="Sign in to sync.", resumeTimer, resumeWork, resumeAttempts=0, signingIn=false;
 let libraryBaseline, archiveSent=false, inventorySnapshot;
-// Limits of one upload in unraid/server.py, with room for the surrounding JSON.
+// Limits of one upload in server/server.py, with room for the surrounding JSON.
 const uploadLimit={sessions:5000,bytes:8*1024*1024-1024};
 const nexusReplies=new Map();
 let nexusRequestId=0;

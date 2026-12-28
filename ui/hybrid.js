@@ -252,7 +252,6 @@ function activityPage(){
       <div class="activityLead"><h2>Last 30 days</h2><p></p>${recordButton()}</div>
       <div class="stageStrip" id="activityFacts"></div></div>
     <div class="activityColumns"><section id="activitySummary" aria-label="Recorded playtime in the last 30 days"></section>
-    ${recorder(null,true)}
     <section class="recorder activityTimeline" aria-labelledby="activityTimelineTitle">
       <div class="bar">
         <h2 id="activityTimelineTitle">PC usage timeline</h2>
@@ -268,8 +267,8 @@ function activityPage(){
       </div>
       <div id="activityTimelinePlot"></div>
       <div id="activityPCAverages"></div>
-    </section></div>
-    ${typeof nexusAccount!=="undefined" && nexusAccount?'<section class="activityServer"><div class="bar"><h2>Server statistics</h2><button id="refreshServer">Refresh</button></div><div id="serverFrame"></div></section>':""}`;
+    </section>
+    ${recorder(null,true)}</div>`;
 }
 function refreshActivityTimeline(){
   const plot=$("#activityTimelinePlot");
@@ -394,11 +393,6 @@ function activityArt(app){
 function refreshActivity(){
   const summary=$("#activitySummary");
   if(!summary)return;
-  const server=$("#serverFrame");
-  if(server && !server.dataset.ready){
-    server.dataset.ready="true";
-    setupServerDashboard(server,$("#refreshServer"))();
-  }
   refreshActivityTimeline();
   const open=new Set([...summary.querySelectorAll("details[open]")].map(el=>el.dataset.game));
   const focused=summary.contains(document.activeElement)?document.activeElement.parentElement.dataset.game:undefined;

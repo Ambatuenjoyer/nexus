@@ -7,4 +7,4 @@ if not exist "%fx%" (
   pause
   exit /b 1
 )
-start "" "%fx%" -new-window "%~dp0ui\browser.html"
+start "" "%fx%" -new-window "%~dp0..\ui\browser.html"

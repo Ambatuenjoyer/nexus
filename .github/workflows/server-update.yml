@@ -1,7 +1,7 @@
 name: Server update
 on:
   push:
-    paths: [server-update/**, unraid/**, .github/workflows/server-update.yml]
+    paths: [server/**, tests/test_*.py, .github/workflows/server-update.yml]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: python -B -m unittest unraid.test_profile unraid.test_dashboard unraid.test_home_assistant
+      - run: python -B -m unittest tests.test_profile tests.test_dashboard tests.test_home_assistant
   windows:
     runs-on: windows-2022
     timeout-minutes: 10
@@ -19,4 +19,4 @@ jobs:
       - uses: actions/checkout@v4
       - name: Windows side of the update
         shell: powershell
-        run: .\server-update\check.ps1
+        run: .\server\update\check.ps1

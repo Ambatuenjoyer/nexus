@@ -2,7 +2,7 @@
 # background once it has ended three times.
 # Opens the normal launcher, so do not run it where Nexus is in use. Writes bin/recovery.png.
 $ErrorActionPreference='Stop'
-Set-Location $PSScriptRoot
+Set-Location (Split-Path $PSScriptRoot)
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System;
@@ -35,7 +35,7 @@ function Page($name){
     $g=[Drawing.Graphics]::FromImage($image)
     $g.CopyFromScreen($r.Left,$r.Top,0,0,$image.Size)
     $g.Dispose()
-    $image.Save("$PSScriptRoot/bin/$name.png")
+    $image.Save("$PWD/bin/$name.png")
     $light=0
     for($x=20;$x -lt $image.Width-20;$x+=2){for($y=20;$y -lt $image.Height-20;$y+=2){if($image.GetPixel($x,$y).GetBrightness() -gt .6){$light++}}}
     "$name has $light light pixels"
@@ -46,7 +46,7 @@ function Page($name){
     if($light -lt 200){throw "The page is blank ($name)"}
 }
 function Difference($a,$b){
-    $one=[Drawing.Bitmap]::FromFile("$PSScriptRoot/bin/$a.png");$two=[Drawing.Bitmap]::FromFile("$PSScriptRoot/bin/$b.png")
+    $one=[Drawing.Bitmap]::FromFile("$PWD/bin/$a.png");$two=[Drawing.Bitmap]::FromFile("$PWD/bin/$b.png")
     $count=0
     for($x=300;$x -lt $one.Width-30;$x+=6){for($y=140;$y -lt $one.Height-30;$y+=6){
         if([Math]::Abs($one.GetPixel($x,$y).GetBrightness()-$two.GetPixel($x,$y).GetBrightness()) -gt .05){$count++}}}

@@ -22,7 +22,7 @@ function Settled{!(Get-Process 'Nexus Updater' -ErrorAction SilentlyContinue)}
 # Compiles a build with another number and offers it as the latest release.
 function Offer($number,$change,$digest){
     $env:NEXUS_BUILD=$number
-    .\Build-Browser.ps1
+    .\build.ps1
     $package="obj/offer";if(Test-Path $package){Remove-Item $package -Recurse}
     Copy-Item obj/package $package -Recurse
     Copy-Item 'bin/Nexus Launcher.exe','bin/Nexus Updater.exe' "$package/bin"
@@ -73,7 +73,7 @@ try{
     if(Test-Path "$app\next\ui"){throw 'The failed build was downloaded again'}
 
     'A build that closes at once goes back'
-    Quit;Offer ($real+3) {param($p) & $csc /nologo /target:winexe "/out:$p/bin/Nexus Launcher.exe" Updater.cs obj\Version.cs}
+    Quit;Offer ($real+3) {param($p) & $csc /nologo /target:winexe "/out:$p/bin/Nexus Launcher.exe" src\Updater.cs obj\Version.cs}
     Open;Until 'downloaded' 60 {Test-Path "$app\next\ui"}
     Quit;Open
     Until 'went back' 120 {(Settled) -and (Installed) -eq $real+1 -and (Get-Content "$state\failed.txt") -contains ($real+3)}

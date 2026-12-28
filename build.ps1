@@ -22,7 +22,7 @@ $build=[int]$env:NEXUS_BUILD
 $name='[assembly: System.Reflection.AssemblyTitle("Nexus")][assembly: System.Reflection.AssemblyProduct("Nexus")]'
 Set-Content obj\Version.cs "$name[assembly: System.Reflection.AssemblyVersion(`"1.0.$build.0`")]"
 $csc="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-& $csc /nologo /target:winexe /platform:x64 /win32icon:ui/orbit.ico /out:"bin/Nexus Updater.exe" Updater.cs obj\Version.cs
+& $csc /nologo /target:winexe /platform:x64 /win32icon:ui/orbit.ico /out:"bin/Nexus Updater.exe" src\Updater.cs obj\Version.cs
 if ($LASTEXITCODE) {throw 'Compile failed'}
-& $csc /nologo /target:winexe /platform:x64 /win32icon:ui/orbit.ico /out:"bin/Nexus Launcher.exe" /r:System.Security.dll /r:System.Web.Extensions.dll /r:bin/Microsoft.Web.WebView2.Core.dll /r:bin/Microsoft.Web.WebView2.WinForms.dll /r:System.Net.Http.dll /r:System.Web.dll BrowserHost.cs Launcher.cs Accounts.cs StoreAccounts.cs PlatformClients.cs Desktop.cs ActivePlay.cs StoreCatalog.cs SteamKey.cs SteamPages.cs LumaPipe.cs Updates.cs obj\Version.cs
+& $csc /nologo /target:winexe /platform:x64 /win32icon:ui/orbit.ico /out:"bin/Nexus Launcher.exe" /r:System.Security.dll /r:System.Web.Extensions.dll /r:bin/Microsoft.Web.WebView2.Core.dll /r:bin/Microsoft.Web.WebView2.WinForms.dll /r:System.Net.Http.dll /r:System.Web.dll src\BrowserHost.cs src\Launcher.cs src\Accounts.cs src\StoreAccounts.cs src\PlatformClients.cs src\Desktop.cs src\ActivePlay.cs src\StoreCatalog.cs src\SteamKey.cs src\SteamPages.cs src\LumaPipe.cs src\Updates.cs obj\Version.cs
 if ($LASTEXITCODE) {throw 'Compile failed'}

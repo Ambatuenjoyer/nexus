@@ -1,8 +1,8 @@
 # Nexus Activity backup for Unraid
 
-## Activity server statistics and DreamView
+## Server statistics and DreamView
 
-The server statistics section in Activity uses the signed-in Nexus account. To enable its Home Assistant switch, place `dashboard.json` beside the Nexus SQLite database in the backend's `/data` mount:
+The launcher no longer shows server statistics or these switches; the service still answers the requests below for a signed-in Nexus account. To enable its Home Assistant switch, place `dashboard.json` beside the Nexus SQLite database in the backend's `/data` mount:
 
 ```json
 {
@@ -28,7 +28,7 @@ The proxy should pass OPTIONS, GET, POST, PUT, and PATCH, preserve Authorization
 
 ## Update
 
-**server-update** holds the update for a running service. `python server-update/pack.py <file.zip>` packs it with the server files. On the Windows PC that has the `nexus-unraid` SSH key, unpack the zip and open **Update Nexus server**. It finds the running container by its Compose labels, copies the database and the current files to `backups/` in the service folder, builds the new version and checks that it answers. If it doesn't, the earlier version starts again by itself. **Undo last server update** goes back later. Both keep the database, because new versions only add tables. Without Windows, copy the zip's files to the server and run `bash update.sh` or `bash update.sh undo` as root.
+**update** holds the update for a running service. `python server/update/pack.py <file.zip>` packs it with the server files. On the Windows PC that has the `nexus-unraid` SSH key, unpack the zip and open **Update Nexus server**. It finds the running container by its Compose labels, copies the database and the current files to `backups/` in the service folder, builds the new version and checks that it answers. If it doesn't, the earlier version starts again by itself. **Undo last server update** goes back later. Both keep the database, because new versions only add tables. Without Windows, copy the zip's files to the server and run `bash update.sh` or `bash update.sh undo` as root.
 
 ## Gaming profile and Steam tracking
 

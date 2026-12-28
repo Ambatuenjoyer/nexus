@@ -11,9 +11,9 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
-from unraid.gaming_profile import PROFILE_ROUTE, build_profile, streaks, update_settings
-from unraid.server import server, token_hash
-from unraid.steam_tracker import CHECK_EVERY, KEY_FILE, SteamTracker
+from server.gaming_profile import PROFILE_ROUTE, build_profile, streaks, update_settings
+from server.server import server, token_hash
+from server.steam_tracker import CHECK_EVERY, KEY_FILE, SteamTracker
 
 KEY = "0123456789abcdef0123456789ABCDEF"
 STEAM_ID = "76561198000000001"

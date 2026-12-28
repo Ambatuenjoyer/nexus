@@ -10,7 +10,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from unraid.server import DREAMVIEW_ROUTE, server, token_hash
+from server.server import DREAMVIEW_ROUTE, server, token_hash
 
 
 class DreamViewTest(unittest.TestCase):
@@ -56,7 +56,7 @@ class DreamViewTest(unittest.TestCase):
                             return error.code, json.load(error)
 
                 try:
-                    with patch("unraid.server.home_assistant_request", side_effect=home_assistant) as api:
+                    with patch("server.server.home_assistant_request", side_effect=home_assistant) as api:
                         self.assertEqual(request("invalid")[0], 401)
                         self.assertEqual(request("guest", "POST", {"state": "on"})[0], 403)
                         api.assert_not_called()
