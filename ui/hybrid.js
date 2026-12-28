@@ -11,9 +11,6 @@ function sampleStage() {
       play:()=>show("<h2>Preview only</h2><p>No game launcher is connected.</p>")};
   }));
 }
-function hybridSettings() {
-  return `<label class="setting">Library density<select onchange="prefs.density=this.value;save();nav()">${options(["Compact","Balanced","Spacious"],prefs.density)}</select></label>`;
-}
 
 // Local preview series, oldest day first. Respect the last-played date.
 function playDays(list) {

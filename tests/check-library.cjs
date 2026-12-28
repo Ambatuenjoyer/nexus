@@ -81,6 +81,7 @@ const path=require("node:path");
   await p.evaluate(()=>{receive({finished:6,averageFPS:60});refreshActivityTimeline()});
   assert.equal(await p.locator("#fpsProblem").count(),0);
   await p.click(".avatar");
+  await p.locator("#profileMenu").getByRole("button",{name:"Accounts"}).click();
   assert.equal(await p.locator(".integration").count(),5);
   await p.click(".steamConnect button");
   assert(await p.evaluate(()=>log.some(m=>m.op==="login")));

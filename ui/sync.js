@@ -1,6 +1,8 @@
 // The standalone preview stays offline. The Windows launcher works without the server and syncs when signed in.
 let nexusAccount, accountScope, syncTimer, syncInterval, syncWork;
 let nexusOffline="Sign in to sync.", resumeTimer, resumeWork, resumeAttempts=0, signingIn=false;
+// True while Windows keeps a session for the next start, even if the server is away.
+let nexusRemembered=false;
 let libraryBaseline, archiveSent=false, inventorySnapshot;
 // Limits of one upload in server/server.py, with room for the surrounding JSON.
 const uploadLimit={sessions:5000,bytes:8*1024*1024-1024};
@@ -235,6 +237,18 @@ function openSavedAccountData(){
 function setNexusStatus(text){
   nexusOffline=text;
   for(const status of document.querySelectorAll("#nexusSyncStatus,#nexusConnectionStatus"))status.textContent=backupStatus();
+  refreshAccountViews();
+}
+// Ends the session on this PC. The library and recordings stay and sync after the next sign-in.
+async function signOutNexus(){
+  nexusAccount=null;
+  nexusRemembered=false;
+  clearTimeout(resumeTimer);
+  clearTimeout(syncTimer);
+  clearInterval(syncInterval);
+  setNexusStatus("Signed out. Your library stays on this PC.");
+  try{await window.nexusSession?.({})}
+  catch{setNexusStatus("Signed out, but Windows could not delete the saved session. Sign out again before you close Nexus.");nexusRemembered=true;refreshAccountViews()}
 }
 // Signs in with the remembered session in the background and keeps retrying while the server is away.
 function resumeNexusSession(){
@@ -248,11 +262,14 @@ function resumeNexusSession(){
       setNexusStatus("Sign in to sync.");
       return;
     }
+    nexusRemembered=true;
     try{
       await connectAccount(saved.endpoint,saved,true);
       if(nexusAccount && modal.open && $("#nexusLogin"))modal.close();
     }catch(error){
+      if(!nexusRemembered)return;
       if(error.status===401){
+        nexusRemembered=false;
         await window.nexusSession({}).catch(()=>{});
         setNexusStatus("Your session expired. Sign in to sync.");
         return;
@@ -303,7 +320,7 @@ function openNexusLogin(){
       if(!reply.token || !reply.username)throw new Error("The backend did not return an account session.");
       await connectAccount(endpoint,reply);
       if(window.nexusSession){
-        try{await window.nexusSession(form.elements.remember.checked?{endpoint,username:reply.username,token:reply.token}:{})}
+        try{await window.nexusSession(form.elements.remember.checked?{endpoint,username:reply.username,token:reply.token}:{});nexusRemembered=form.elements.remember.checked}
         catch(error){alert(error.message)}
       }
       form.reset();
@@ -318,8 +335,8 @@ async function connectAccount(endpoint,reply,resuming=false){
   // Verify authentication before selecting any account-specific Windows data.
   await nexusRequest(endpoint,"/v1/library",{token:reply.token});
   // A manual sign-in takes priority over the background one.
-  if(resuming && (nexusAccount || signingIn)){
-    if(!nexusAccount)resumeTimer=setTimeout(resumeNexusSession,30000);
+  if(resuming && (nexusAccount || signingIn || !nexusRemembered)){
+    if(!nexusAccount && nexusRemembered)resumeTimer=setTimeout(resumeNexusSession,30000);
     return;
   }
   const previousScope=accountScope;
@@ -468,6 +485,7 @@ function syncNexus(){
       if(error.status===401){
         await window.nexusSession?.({}).catch(()=>{});
         nexusAccount=null;
+        nexusRemembered=false;
         clearInterval(syncInterval);
         nexusOffline="Your session expired. Sign in to sync.";
       }

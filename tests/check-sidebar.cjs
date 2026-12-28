@@ -114,6 +114,7 @@ const {pathToFileURL}=require("node:url");
     await libraryTab("On hold").click();
     assert.equal(await p.locator(".localCard").count(),2);
     await p.getByRole("button",{name:"Settings",exact:true}).click();
+    await p.locator(".settingsTabs").getByRole("button",{name:"Library"}).click();
     await p.getByLabel("Move inactive games to On hold").selectOption("60");
     await p.keyboard.press("Escape");
     assert.deepEqual(await p.locator(".localCard b").allTextContents(),["Long inactive"]);
