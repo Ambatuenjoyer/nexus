@@ -464,3 +464,18 @@ header .avatar { position:relative; overflow:hidden; display:grid; place-items:c
 .finishedList span { min-width:0; overflow-wrap:anywhere }
 .finishedList small { margin-left:auto; flex:none; color:var(--dim) }
 #finishedGames > input { width:100%; box-sizing:border-box; height:40px; padding:0 14px; border:0; border-radius:12px; font-size:14px; color:var(--text); background:color-mix(in srgb,var(--text) 8%,transparent) }
+
+/* ---- Moving games between categories ---- */
+.rail button.picked, .list .localCard.picked { background:color-mix(in srgb,var(--accent) 24%,transparent); box-shadow:inset 0 0 0 1px var(--accent) }
+.grid .localCard.picked .localPoster { outline:3px solid var(--accent); outline-offset:2px; opacity:1; filter:none }
+#moveMenu { position:fixed; z-index:60; box-sizing:border-box; width:220px; max-height:calc(100vh - 16px); overflow:auto; padding:7px; border:1px solid var(--line); border-radius:14px; background:color-mix(in srgb,var(--side) 96%,var(--text)); box-shadow:0 14px 40px #000a }
+#moveMenu small { display:block; padding:6px 12px 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--dim) }
+#moveMenu button { display:flex; justify-content:flex-start; width:100%; height:32px; padding:0 12px; border:0; border-radius:9px; background:none; box-shadow:none; font-size:13px; color:var(--text) }
+#moveMenu button:is(:hover,:focus-visible):enabled { background:color-mix(in srgb,var(--text) 10%,transparent) }
+#moveMenu button[aria-checked=true]::after { content:"✓"; margin-left:auto }
+#moveMenu button:disabled { opacity:.45 }
+#moveBar { position:fixed; z-index:50; left:50%; bottom:28px; transform:translateX(-50%); display:flex; align-items:center; gap:8px; max-width:calc(100vw - 32px); box-sizing:border-box; padding:8px 8px 8px 20px; border:1px solid var(--line); border-radius:26px; background:color-mix(in srgb,var(--side) 96%,var(--text)); box-shadow:0 14px 40px #000a; font-size:14px; color:var(--text) }
+#moveBar[hidden] { display:none }
+#moveBar span { margin-right:10px }
+#moveBar button { height:36px; padding:0 16px; border:0; border-radius:18px; font-size:13px; font-weight:600 }
+#moveBar button:disabled { opacity:.45 }
