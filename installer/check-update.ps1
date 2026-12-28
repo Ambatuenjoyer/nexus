@@ -44,7 +44,15 @@ try{
     foreach($link in "$([Environment]::GetFolderPath('Programs'))\Nexus.lnk","$([Environment]::GetFolderPath('Desktop'))\Nexus.lnk"){if(!(Test-Path $link)){throw "$link is missing"}}
     New-Item -ItemType Directory -Force $data,obj/game | Out-Null
     'tower.test' | Set-Content "$data\home-server.txt"
-    Set-Content obj/game.cs 'class G{static void Main(){System.Windows.Forms.Application.Run(new System.Windows.Forms.Form{Text="Test game"});}}'
+    # Loses its window when hide.txt appears, like a program that goes on in the background.
+    Set-Content obj/game.cs @'
+using System.Windows.Forms;
+class G{static void Main(){
+    var form=new Form{Text="Test game"};var timer=new Timer{Interval=300};
+    timer.Tick+=delegate{if(System.IO.File.Exists(System.IO.Path.Combine(Application.StartupPath,"hide.txt")))form.Hide();};
+    timer.Start();Application.Run(form);
+}}
+'@
     & $csc /nologo /target:winexe /out:obj\game\TestGame.exe obj\game.cs
     "$PWD\obj\game\TestGame.exe" | Set-Content "$data\manual-games.txt"
 
@@ -88,19 +96,34 @@ try{
     Until 'in the tray' 10 {(Nexus) -and (Nexus).MainWindowHandle -eq 0}
     Start-Sleep 30
     if((Installed) -ne $real+1){throw 'It was installed during the game'}
-    Stop-Process -Id $game.Id
-    Until 'installed' 90 {(Installed) -eq $real+4}
+    Set-Content obj/game/hide.txt ''
+    Until 'installed while the game goes on without a window' 90 {(Installed) -eq $real+4}
+    if($game.HasExited){throw 'The game was closed'}
     Until 'reported working' 60 {(Settled) -and (Get-Content "$state\log.txt" -Tail 1) -like "*to $($real+4)"}
     Until 'stays in the tray' 20 {(Nexus) -and (Nexus).MainWindowHandle -eq 0}
+
+    'Restart to update asks first when a game runs'
+    Stop-Process -Id $game.Id;Remove-Item obj/game/hide.txt
+    Quit;Offer ($real+5)
+    $game=Start-Process obj/game/TestGame.exe -PassThru
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=18991'
+    Open;Until 'downloaded' 60 {Test-Path "$app\next\ui"}
+    node --experimental-websocket installer/click-update.cjs
+    if($LASTEXITCODE){throw 'The update buttons did not work'}
+    Until 'installed' 60 {(Installed) -eq $real+5}
+    Until 'reported working' 60 {(Settled) -and (Get-Content "$state\log.txt" -Tail 1) -like "*to $($real+5)"}
+    if($game.HasExited){throw 'The game was closed'}
+    Stop-Process -Id $game.Id
+    Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
 
     if((Get-ItemProperty HKCU:\Software\Nexus).Path -ne "$app\bin\Nexus Launcher.exe"){throw 'Luma would not find the updated Nexus'}
 
     'Going back by hand'
     $id=(Nexus).Id;Quit
     # -Wait would also wait for the Nexus that the updater opens.
-    $back=Start-Process "$state\Nexus Updater.exe" "back `"$app`" $id 0 $($real+4)" -PassThru
+    $back=Start-Process "$state\Nexus Updater.exe" "back `"$app`" $id 0 $($real+5)" -PassThru
     if(!$back.WaitForExit(90000)){throw 'The updater did not finish'}
-    if((Installed) -ne $real+1){throw 'The previous build is not back'}
+    if((Installed) -ne $real+4){throw 'The previous build is not back'}
     Until 'old build runs' 20 {Nexus}
 
     'Remove'

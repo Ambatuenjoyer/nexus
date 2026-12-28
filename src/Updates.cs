@@ -94,6 +94,7 @@ partial class BrowserHost {
     DateTime nextUpdateCheck=DateTime.UtcNow.AddSeconds(TestFeed==null?60:5),lastInUse=DateTime.UtcNow;
     bool checkingUpdate,updateTick;
     string updateStatus,waiting;
+    string updateBlocked; // the command that waits for "anyway"
     static void LogUpdate(string line){
         try{File.AppendAllText(UpdateFile("log.txt"),DateTime.Now.ToString("s")+" "+line+Environment.NewLine);}
         catch(IOException){}
@@ -111,18 +112,23 @@ partial class BrowserHost {
         if(updateTick || trial || !backendReady)return;
         updateTick=true;
         try{
-            if(DateTime.UtcNow>=nextUpdateCheck && capture==null)await CheckForUpdate();
+            if(DateTime.UtcNow>=nextUpdateCheck && !RecordingWindow())await CheckForUpdate();
             int build=ReadyBuild();
             if(build==0)return;
-            var reason=Visible?"Nexus is open":capture!=null?"a recording is running":await InUse();
+            var reason=Visible?"Nexus is open":await InUse();
             if(reason!=waiting && reason!=null)LogUpdate("Build "+build+" waits: "+reason);
             waiting=reason;
             if(reason!=null)lastInUse=DateTime.UtcNow;
             if(DateTime.UtcNow-lastInUse<TimeSpan.FromSeconds(TestFeed==null?600:5))return;
-            if(!Visible && capture==null && !IsDisposed)InstallNow("install",true);
+            if(!Visible && !IsDisposed)await InstallNow("install",true);
         }finally{updateTick=false;}
     }
-    void InstallNow(string mode,bool hidden){
+    async Task InstallNow(string mode,bool hidden){
+        if(capture!=null){
+            StopCapture();
+            await Task.Delay(1500); // The page saves the recording.
+            if(IsDisposed)return;
+        }
         if(!StartUpdater(mode,ReadyBuild(),hidden)){updateStatus="The updater could not be started.";SendUpdate();return;}
         quitting=true;
         Close();
@@ -139,22 +145,61 @@ partial class BrowserHost {
             return QueryFullProcessImageName(handle,0,path,ref size)?path.ToString():"";
         }finally{CloseHandle(handle);}
     }
+    static bool HasWindow(int id){
+        try{using(var process=Process.GetProcessById(id))return process.MainWindowHandle!=IntPtr.Zero;}
+        catch(ArgumentException){return false;} catch(InvalidOperationException){return false;}
+    }
+    // A recording lasts until its program ends, which can be days for one that stays in the background without a window.
+    bool RecordingWindow(){return capture!=null && HasWindow(capture.game.Id);}
+    [StructLayout(LayoutKind.Sequential)]
+    struct Edges { public int Left,Top,Right,Bottom; }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint process);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window,out Edges edges);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr window,StringBuilder name,int size);
+    static bool FullScreen(){
+        int state;
+        if(SHQueryUserNotificationState(out state)!=0 || state==3 || state==4)return true;
+        if(state!=2)return false;
+        // Windows also reports "busy" for a desktop replacement such as Luma, so look at the window in front.
+        var window=GetForegroundWindow();
+        Edges edges;
+        uint owner;
+        if(window==IntPtr.Zero || !GetWindowRect(window,out edges))return false;
+        var name=new StringBuilder(64);
+        GetClassName(window,name,name.Capacity);
+        if(name.ToString()=="Progman" || name.ToString()=="WorkerW")return false;
+        GetWindowThreadProcessId(window,out owner);
+        if(Path.GetFileName(ProcessPath((int)owner)).StartsWith("luma-",StringComparison.OrdinalIgnoreCase))return false;
+        var screen=Screen.FromHandle(window).Bounds;
+        return edges.Left<=screen.Left && edges.Top<=screen.Top && edges.Right>=screen.Right && edges.Bottom>=screen.Bottom;
+    }
     // Why an update has to wait, or null. When unsure it waits.
     async Task<string> InUse(){
-        int state;
-        if(SHQueryUserNotificationState(out state)!=0 || (state>=2 && state<=4))return "a full-screen program is running";
-        if(scanning || lastScanStarted==default(DateTime))return "the library scan has not finished";
-        var folders=installed.Values.Where(game=>LocalPath(game.installFolder)).Select(game=>game.installFolder.Replace('/','\\').TrimEnd('\\')+"\\")
-            .Where(folder=>folder.Length>3).ToArray();
+        if(RecordingWindow())return RecordingName()+" is being recorded";
+        if(FullScreen())return "a full-screen program is running";
+        if(lastScanSnapshot==null)return "the library scan has not finished";
+        return await RunningGame();
+    }
+    string RecordingName(){
+        if(capture.title!=null)return capture.title.name;
+        try{return capture.game.ProcessName;}catch(InvalidOperationException){return "A program";}
+    }
+    // Helpers without a window do not count: anti-cheat services, or wallpaper programs that Steam lists as games.
+    async Task<string> RunningGame(){
+        var games=installed.Values.Where(game=>LocalPath(game.installFolder))
+            .Select(game=>new {game.name,folder=game.installFolder.Replace('/','\\').TrimEnd('\\')+"\\"})
+            .Where(game=>game.folder.Length>3).ToArray();
         return await Task.Run(()=>{
             var processes=Process.GetProcesses();
             try{
-                var game=processes.FirstOrDefault(process=>{
-                    if(process.ProcessName.StartsWith("ffxiv",StringComparison.OrdinalIgnoreCase))return true;
+                foreach(var process in processes){
+                    if(process.ProcessName.StartsWith("ffxiv",StringComparison.OrdinalIgnoreCase))return "Final Fantasy XIV is running";
                     var path=ProcessPath(process.Id);
-                    return folders.Any(folder=>path.StartsWith(folder,StringComparison.OrdinalIgnoreCase));
-                });
-                return game==null?null:game.ProcessName+" is running";
+                    var game=path==""?null:games.FirstOrDefault(item=>path.StartsWith(item.folder,StringComparison.OrdinalIgnoreCase));
+                    if(game!=null && process.MainWindowHandle!=IntPtr.Zero)return game.name+" ("+process.ProcessName+") is running";
+                }
+                return null;
             }catch(InvalidOperationException){return "running programs could not be checked";}
             finally{foreach(var process in processes)process.Dispose();}
         });
@@ -256,7 +301,7 @@ partial class BrowserHost {
     void SendUpdate(){
         if(IsDisposed || !backendReady || shell.IsDisposed || shell.CoreWebView2==null)return;
         Send(new {update=new {build=Build,installed=Installed,busy=checkingUpdate,
-            ready=ReadyBuild(),previous=Installed?BuildIn(Path.Combine(AppFolder,"previous")):0,status=updateStatus}});
+            ready=ReadyBuild(),previous=Installed?BuildIn(Path.Combine(AppFolder,"previous")):0,status=updateStatus,blocked=updateBlocked}});
     }
     void ShowUpdateNote(){
         try{
@@ -267,15 +312,20 @@ partial class BrowserHost {
         }catch(IOException){}
     }
     async void UpdateCommand(Request request){
+        if(updateBlocked!=null)updateBlocked=updateStatus=null;
         if(!Installed || request.op=="update"){SendUpdate();return;}
         if(request.op=="updateCheck")await CheckForUpdate();
         if(request.op=="updateInstall" || request.op=="updateBack"){
             bool back=request.op=="updateBack";
             if(back?BuildIn(Path.Combine(AppFolder,"previous"))==0:ReadyBuild()==0)return;
-            if(capture!=null || await InUse()!=null){
-                updateStatus="A game or recording is running. "+(back?"Close it first.":"Nexus updates after it ends.");
+            // The person asked for it, so only a real game or recording is worth a second question.
+            var reason=request.draft=="anyway"?null:RecordingWindow()?RecordingName()+" is being recorded":await RunningGame();
+            if(reason!=null){
+                LogUpdate("Asked before restarting: "+reason);
+                updateStatus=reason+". Restarting Nexus does not close it. A recording is saved up to that point.";
+                updateBlocked=request.op;
                 SendUpdate();
-            }else InstallNow(back?"back":"install",false);
+            }else await InstallNow(back?"back":"install",false);
         }
     }
 }
