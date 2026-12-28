@@ -212,3 +212,7 @@
 - [x] Sort the files into src, ui, server, installer, tests, tools and docs. All Chromium and server checks passed from the new places, and the earlier WinUI window compiled on GitHub.
 - [x] Take the README pictures from the launcher's own pages with made-up games (tools/screenshots.cjs).
 - [ ] Take the pictures again after the Settings and profile button changes.
+
+### Sorting On hold games (2026-12-28)
+- [x] Sort idle games into Completed, Backlog, Endless, Dropped and Archived with a visible reason, without saving or syncing the result. check-sorting.cjs covers the rules, the background lookups, manual statuses and the switch in Settings.
+- [ ] Look at the result with a real library, including how long the first round of Steam lookups takes.

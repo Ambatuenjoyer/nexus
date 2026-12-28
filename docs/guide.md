@@ -20,6 +20,8 @@ Nexus has five views: Library, Store, Steam profile, Activity and My stats. Stor
 
 Sign in on Steam's page once. The pages use their own browser profile (%LOCALAPPDATA%\Nexus\Profiles\Steam), which keeps Steam's sign-in cookies but does not save passwords. Nexus does not read the pages, and they cannot send commands to Nexus. They can only show Steam addresses, except during checkout, where PayPal and bank pages may open too. The address is always shown above the page. Sign out from Steam's own menu. Downloads are blocked. If a Steam page crashes, Nexus opens it again. This sign-in is separate from Connect Steam, which only links your SteamID.
 
+A game without a status of its own gets one from its play history: Playing, Paused after 14 days, and On hold after 60 days (or 30, in Settings > Library). Nexus then sorts On hold games further. Games with at least 80% of their achievements go to Completed, games played for less than 2 hours to Backlog, and online games without a single-player mode to Endless. Games not touched for a year go to Dropped below 10 hours of play and to Archived above. The rest stays in On hold. The game page shows the reason. Achievements and store details are looked up in the background, one game at a time, so the first sorting of a large library takes a few minutes. Automatic statuses are never saved or synced, and a status you choose always wins. Turn the sorting off in Settings > Library.
+
 Preview library opens the 25-title sample collection. Use My library in the sidebar to return to your games. The sample collection has its own game status, favorites and notes.
 
 ## Recording and Activity
