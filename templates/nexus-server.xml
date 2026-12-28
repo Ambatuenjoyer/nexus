@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>nexus-server</Name>
+  <Repository>ghcr.io/ambatuenjoyer/nexus-server:latest</Repository>
+  <Registry>https://github.com/Ambatuenjoyer/nexus/pkgs/container/nexus-server</Registry>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Ambatuenjoyer/nexus/issues</Support>
+  <Project>https://github.com/Ambatuenjoyer/nexus</Project>
+  <License>AGPL-3.0</License>
+  <ReadMe>https://github.com/Ambatuenjoyer/nexus/blob/main/server/README.md</ReadMe>
+  <Overview>The home server for Nexus, a free game launcher for Windows. It backs up your play sessions, keeps favorites, notes, game saves and screenshots in sync between your PCs, and tracks your Steam playtime for your gaming profile while your PC is off. It has no web page of its own: you use it from the Nexus launcher on your PC. Nexus connects over HTTPS, so you also need Tailscale on this server or a reverse proxy such as Nginx Proxy Manager or SWAG. The first account made in Nexus becomes yours, and sign-up closes after that. The Read Me has the steps.</Overview>
+  <Category>Backup: Tools:Utilities</Category>
+  <Icon>https://raw.githubusercontent.com/Ambatuenjoyer/nexus/main/templates/nexus-server.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/Ambatuenjoyer/nexus/main/docs/screenshots/my-stats.jpg</Screenshot>
+  <ExtraSearchTerms>game launcher steam epic gog playtime sync save backup</ExtraSearchTerms>
+  <ExtraParams>--read-only</ExtraParams>
+  <Config Name="Port" Target="8080" Default="8086" Mode="tcp" Description="Port that your reverse proxy or Tailscale forwards to. Do not open it to the internet." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/nexus-server" Mode="rw" Description="Accounts, play sessions, game saves and screenshots. Back this folder up." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Steam Web API key" Target="STEAM_WEB_API_KEY" Default="" Mode="" Description="Optional. Lets the server track Steam playtime while your PC is off. Get a key at https://steamcommunity.com/dev/apikey" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Allow more accounts" Target="NEXUS_ALLOW_PASSWORD_SIGNUP" Default="0|1" Mode="" Description="0: only the first account can be created. 1: anyone who can reach the server can create an account. Turn it back to 0 when everyone has one." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

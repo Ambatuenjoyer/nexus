@@ -22,7 +22,8 @@ Run everything from the project folder. The page checks need Node with Playwrigh
 |---|---|
 | `node tests/check.cjs` | Library, navigation and every game page, with sample games |
 | `node tests/check-*.cjs` | One area each: library, sidebar, sync, offline use, recording, My stats, Steam tabs, updates |
-| `python -m unittest tests.test_profile tests.test_dashboard tests.test_home_assistant` | The server |
+| `python -m unittest tests.test_profile tests.test_dashboard tests.test_home_assistant tests.test_accounts` | The server |
+| `tests/check-container.sh <image>` | The built container: new install, sign-up, and data from an earlier version |
 | `& 'bin\Nexus Launcher.exe' --test` | The real launcher with an isolated profile. The result is in `bin\test.txt`. No sign-in or game starts |
 | `tests\check-glass.ps1`, `check-recovery.ps1`, `check-luma.ps1` | The glass window, a lost page coming back, and the connection to Luma |
 | `installer\check-update.ps1` | Installing, updating, going back and removing |

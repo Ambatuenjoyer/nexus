@@ -1,5 +1,6 @@
 """Watches Steam playtime and achievements, so play counts while every PC with Nexus is off."""
 import json
+import os
 import re
 import sqlite3
 import threading
@@ -65,8 +66,9 @@ def fetch(url, key=None):
 
 
 def read_key(database):
+    """The key comes from the container's settings, or from a file beside the database."""
     try:
-        key = Path(database).with_name(KEY_FILE).read_text().strip()
+        key = os.environ.get("STEAM_WEB_API_KEY", "").strip() or Path(database).with_name(KEY_FILE).read_text().strip()
     except (OSError, UnicodeDecodeError):
         return None
     return key if re.fullmatch(r"[0-9a-fA-F]{32}", key) else None

@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<CommunityApplications>
+  <Profile>I make Nexus, a game launcher for Windows with an optional home server, and Luma, a desktop shell for Windows 11.</Profile>
+  <Icon>https://raw.githubusercontent.com/Ambatuenjoyer/nexus/main/templates/nexus-server.png</Icon>
+  <WebPage>https://github.com/Ambatuenjoyer/nexus</WebPage>
+</CommunityApplications>

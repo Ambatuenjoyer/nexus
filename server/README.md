@@ -1,40 +1,72 @@
-# Nexus Activity backup for Unraid
+# Nexus server
 
-## Server statistics and DreamView
+The optional home server for the [Nexus launcher](../README.md). It backs up your play sessions, shares favorites, notes and statuses between your PCs, stores game saves and screenshots, and tracks Steam playtime for **My stats** while your PC is off. It has no web page of its own.
 
-The launcher no longer shows server statistics or these switches; the service still answers the requests below for a signed-in Nexus account. To enable its Home Assistant switch, place `dashboard.json` beside the Nexus SQLite database in the backend's `/data` mount:
+The container is `ghcr.io/ambatuenjoyer/nexus-server`, for 64-bit Intel and AMD servers.
 
-```json
-{
-  "operator": "your-nexus-username",
-  "homeAssistantUrl": "http://homeassistant.local:8123",
-  "dreamview": "switch.your_dreamview_entity"
-}
-```
+## Install on Unraid
 
-In Home Assistant, find the actual DreamView switch in Developer Tools → States. Generate a long-lived access token from the Home Assistant account that will operate the switch. Store only the token in `home-assistant.token` beside `dashboard.json`. Make both files readable by container UID 65532 and set the token file to mode 0600. The backend checks the configured Nexus username before using that token. Keep the Home Assistant credentials outside the launcher.
+1. Open **Apps**, search for **nexus-server** and choose **Install**. While it isn't listed there, open a terminal on the server, run the line below, and pick **nexus-server** under **Docker > Add Container > Template**.
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-nexus-server.xml https://raw.githubusercontent.com/Ambatuenjoyer/nexus/main/templates/nexus-server.xml
+   ```
+2. Keep the suggested settings and choose **Apply**. A Steam Web API key is optional and can be added later.
+3. Give the server an HTTPS address, as described below.
+4. In Nexus on your PC, open **Connections**, enter that address, a username and a password of at least 12 characters, and choose **Create account**.
 
-The same configuration accepts `controllableDevices` for explicitly allowed switches, lights, fans, and input booleans. Use `statusEntities` for read-only binary sensors, sensors, and automations. Use `scenes` for Home Assistant scene entity IDs or `sceneSelectors` for selectors that expose a device’s current scene choices. The Server tab lists supported loaded integrations, including Gmail where installed. Nexus receives integration names and load status only.
+**The first account is yours, and sign-up closes after it.** Create it right after installing, because until then anyone who can reach the server could. To add someone else, set **Allow more accounts** to 1, let them create their account, and set it back to 0.
 
-The service stores per-device Activity recordings in SQLite. Retrying an upload preserves one record per device, game, and recording start. Later uploads can extend or finish a recording, while archived records stay available after the launcher prunes its local history.
+### HTTPS address
 
-## Deploy
+Nexus sends your password only over HTTPS, so `http://` and the server's IP address don't work. Two ways to get an address:
 
-1. Copy this directory to a private directory on the Unraid host. Generate a token with `umask 077; openssl rand -hex 32 > nexus-token` and grant container UID 65532 read access with `chown 65532:65532 nexus-token`.
-2. Create a private, pool-only **Nexus** share and give UID 65532 read and write access to its directory. Compose uses `/mnt/cache/Nexus` by default. Set `NEXUS_DATA_PATH` to the direct pool path when the pool has a different name. Run `docker compose up -d --build`. The example binds the service to 127.0.0.1:8086. Send HTTPS traffic from a trusted reverse proxy to that loopback address, or connect a containerized proxy and the service on a private Docker network and remove the published port.
-3. Check GET /healthz through the HTTPS endpoint. For a private installation, set `NEXUS_ALLOW_PASSWORD_SIGNUP=1` before starting Compose to allow users to create accounts with a username and a password of at least 12 characters. This setting defaults to off. Use the account to back up and restore Activity or sync library settings.
+- **Tailscale**, without opening anything to the internet: install the Tailscale plugin on Unraid and Tailscale on your PC, turn on HTTPS certificates in Tailscale's admin console, and run `tailscale serve --bg --https=8443 http://127.0.0.1:8086` in the server's terminal. The address is `https://<server>.<your tailnet>.ts.net:8443`.
+- **A reverse proxy you already use**, such as Nginx Proxy Manager or SWAG: forward a name to port 8086. It must pass GET, POST, PUT, PATCH and OPTIONS, keep the Authorization header, allow request bodies up to 8 MiB, and have a certificate that Windows trusts.
 
-The proxy should pass OPTIONS, GET, POST, PUT, and PATCH, preserve Authorization, allow request bodies up to 8 MiB, and serve a certificate trusted by Windows. Restrict access to your LAN or private VPN and configure rate limits for the account endpoints at the proxy. The setup token grants account creation and access to legacy backups without an owner. Share it only with trusted users. Back up the Nexus share with the service stopped and retain the setup token separately.
+Keep the server inside your home network or VPN. After ten wrong passwords for an account from one address, that address waits 15 minutes. Behind a proxy, everyone shares the proxy's address.
+
+If your PC has SSH access to the server, a tunnel works as well: `ssh -N -L 127.0.0.1:18086:127.0.0.1:8086 root@<server>`, with `http://127.0.0.1:18086` as the address in Nexus. Nexus opens this tunnel by itself when the PC has an SSH key named `nexus-unraid` and the server's address is in **Settings > Server**.
+
+## Install with Docker Compose
+
+Copy [compose.yaml](compose.yaml) to a folder on the server and run `docker compose up -d`. It keeps its data in `data` next to it, or in `NEXUS_DATA_PATH`, and only the server itself can reach the port, so put a reverse proxy in front.
+
+## Settings
+
+| Setting | Meaning |
+|---|---|
+| Port 8080 in the container | 8086 on the server. Nexus's own SSH tunnel expects 8086 |
+| `/data` | Everything the server keeps. Back this folder up while the container is stopped |
+| `STEAM_WEB_API_KEY` | Optional [Steam Web API key](https://steamcommunity.com/dev/apikey) for Steam tracking |
+| `NEXUS_ALLOW_PASSWORD_SIGNUP` | `1` lets anyone who can reach the server create an account |
+
+The server runs as the user who owns the data: Unraid's `nobody` on a new install, or the earlier owner when you bring data along. It starts as root only to find that out. Nothing in the image is secret, and no password or key is preset.
+
+## Move from the earlier Compose version
+
+Accounts, sessions, saves and sign-ins stay, because the new container uses the same folder.
+
+1. In the old container's details, note the folder that is mapped to `/data`, such as `/mnt/cache/Nexus`. Make a copy of it while the container is stopped.
+2. Remove the old container, but not its data. Two servers must never use the same folder at once.
+3. Install the new one as above and set **Data** to that folder. Keep port 8086, so that your PCs find it at the same address.
+
+A `nexus-token` file is only needed for backups from before accounts existed. If you still have such backups, map it to `/run/secrets/nexus-token`.
 
 ## Update
 
-**update** holds the update for a running service. `python server/update/pack.py <file.zip>` packs it with the server files. On the Windows PC that has the `nexus-unraid` SSH key, unpack the zip and open **Update Nexus server**. It finds the running container by its Compose labels, copies the database and the current files to `backups/` in the service folder, builds the new version and checks that it answers. If it doesn't, the earlier version starts again by itself. **Undo last server update** goes back later. Both keep the database, because new versions only add tables. Without Windows, copy the zip's files to the server and run `bash update.sh` or `bash update.sh undo` as root.
+The published container updates like any other: **Docker > Check for Updates** on Unraid, or `docker compose pull && docker compose up -d`. A new one appears when the server changes, and once a month with security fixes for Python and Debian. New versions keep the data.
+
+For a server that still builds its own image with Compose, the **update** folder holds the update. `python server/update/pack.py <file.zip>` packs it with the server files. On the Windows PC that has the `nexus-unraid` SSH key, unpack the zip and open **Update Nexus server**. It finds the running container by its Compose labels, copies the database and the current files to `backups/` in the service folder, builds the new version and checks that it answers. If it doesn't, the earlier version starts again by itself. **Undo last server update** goes back later. Both keep the database, because new versions only add tables. Without Windows, copy the zip's files to the server and run `bash update.sh` or `bash update.sh undo` as root.
 
 ## Gaming profile and Steam tracking
 
-`steam_tracker.py` checks Steam every three hours for accounts that turned tracking on in **My stats**, also while the PC is off. It needs a [Steam Web API key](https://steamcommunity.com/dev/apikey) in `steam-web-api.key` beside the database, readable by UID 65532 and with mode 0600. The key goes only to api.steampowered.com and is never returned to the launcher. The first check sets the starting point. Later growth in a game's total counts as playtime on that day. The Steam profile's game details must be public, or belong to the key's owner. Genres come from the Steam store.
+`steam_tracker.py` checks Steam every three hours for accounts that turned tracking on in **My stats**, also while the PC is off. It needs a [Steam Web API key](https://steamcommunity.com/dev/apikey) in the `STEAM_WEB_API_KEY` setting, or in a file named `steam-web-api.key` beside the database that only the server's user can read. The key goes only to api.steampowered.com and is never returned to the launcher. The first check sets the starting point. Later growth in a game's total counts as playtime on that day. The Steam profile's game details must be public, or belong to the key's owner. Genres come from the Steam store.
 
 `gaming_profile.py` turns that history and the recorded sessions into the profile. For a Steam game, Steam's count replaces recorded sessions from the starting point on, so nothing is counted twice.
+
+## Stored recordings
+
+The service stores per-device Activity recordings in SQLite. Retrying an upload preserves one record per device, game, and recording start. Later uploads can extend or finish a recording, while archived records stay available after the launcher prunes its local history.
 
 ## API
 
@@ -52,14 +84,26 @@ An opt-in long-term playtime dashboard and backups of library tags or notes woul
 
 A future launcher dashboard could replace the Unraid management tab with server and Docker status plus selected Home Assistant controls. Keep the status integration read-only and use separate credentials for device controls. The Activity backup service does not need the Docker socket or Home Assistant access.
 
-The Windows launcher opens without the server and syncs once signed in. Open the sign-in from **Connections** or **Activity → Sync and restore**. Use **Test connection** to check the URL. Sign in with a username and password. The deployment token remains a server-side credential for authorized legacy migration and is separate from the launcher sign-in. After signing in, use **Activity → Sync and restore** to check the last successful upload, browse backed-up sessions by PC, and restore them.
-
-On a PC with SSH access to the Unraid host, forward a loopback port with `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18086:127.0.0.1:8086 root@your-unraid-host`. Keep the tunnel running and enter `http://127.0.0.1:18086` in Nexus. Traffic outside the PC travels through SSH. Use private HTTPS for PCs that do not have SSH access.
-
-On the configured Windows PC, Nexus checks the existing tunnel and can start it with the installed `nexus-unraid` SSH key and known host. It also checks a previously saved HTTPS URL. New PCs can enter a private HTTPS URL on the login screen.
+The launcher works without the server and syncs once signed in. Use **Activity → Sync and restore** to check the last successful upload, browse backed-up sessions by PC, and restore them.
 
 **Activity → Cloud files** uploads individually selected game saves and PNG or JPEG screenshots. Files are stored under the signed-in account, with a 5 MiB limit per file and 256 MiB per account. Each upload is a separate copy. Use **Restore save…** to select the destination in the game’s save folder. Nexus prompts before overwriting an existing file.
 
 For automatic uploads, open an installed game’s **Properties → Automatic cloud backup**, then select its save and screenshot folders. Keep automatic game recording enabled so Nexus can detect when the process exits. The first upload includes existing eligible files in the selected folders. Later uploads check changes from the play session. Identical versions are reused, and pending uploads are retried while the launcher is signed in. Folder paths are PC-specific and stay on that PC.
 
 The share contains `nexus.sqlite3` for account, Activity, library, and file metadata, plus `files/<account>/<save-or-screenshot>/<file-id>/<original-name>` for uploaded files. Avoid editing these files directly, since Nexus relies on the database to find them.
+
+## Server statistics and DreamView
+
+The launcher no longer shows server statistics or these switches; the service still answers the requests below for a signed-in Nexus account. To enable its Home Assistant switch, place `dashboard.json` beside the Nexus SQLite database in the backend's `/data` mount:
+
+```json
+{
+  "operator": "your-nexus-username",
+  "homeAssistantUrl": "http://homeassistant.local:8123",
+  "dreamview": "switch.your_dreamview_entity"
+}
+```
+
+In Home Assistant, find the actual DreamView switch in Developer Tools → States. Generate a long-lived access token from the Home Assistant account that will operate the switch. Store only the token in `home-assistant.token` beside `dashboard.json`. Make both files readable by the server's user and set the token file to mode 0600. The backend checks the configured Nexus username before using that token. Keep the Home Assistant credentials outside the launcher.
+
+The same configuration accepts `controllableDevices` for explicitly allowed switches, lights, fans, and input booleans. Use `statusEntities` for read-only binary sensors, sensors, and automations. Use `scenes` for Home Assistant scene entity IDs or `sceneSelectors` for selectors that expose a device’s current scene choices. The Server tab lists supported loaded integrations, including Gmail where installed. Nexus receives integration names and load status only.
