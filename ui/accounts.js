@@ -590,7 +590,10 @@ function localDetails(t,tab="Overview",keep=false){
   $(".title h1").textContent=t.name;
   $(".title small").textContent=t.platform+" · "+(t.id?"Installed":t.imported?"Imported · Not installed":"Owned · Not installed");
   if(steamData)$(".steamTime").textContent=t.minutes==null?"Unavailable":duration(t.minutes);
-  else $(".recordedTime").textContent=recordedMonth(t.key)?.stats[0][1] ?? "Nothing yet";
+  else{
+    const month=recordedMonth(t.key);
+    $(".recordedTime").textContent=month.count?month.stats[0][1]:"Nothing yet";
+  }
   $(".steamLast").textContent=relativeDay(localRecent(t));
   paintSortReason(t);
   $("#localLaunch").onclick=()=>{
@@ -1172,7 +1175,11 @@ function paintLaunchHistory(t){
   content.append(statCells([["Last 7 days",sum(days.slice(7))],["Previous 7 days",sum(days.slice(0,7))],["Active days",days.filter(Boolean).length+" / 14"]]));
 }
 function recordedDays(panel,month){
-  panel.insertAdjacentHTML("beforeend",'<div class="trend">'+dayBars(month.days,formatPlaytime)+"</div>");
+  panel.insertAdjacentHTML("beforeend",`<div class="trend recordedDays ${month.count?"":"unrecorded"}">`+
+    dayBars(month.days,seconds=>seconds?formatPlaytime(seconds):"Nothing recorded")+"</div>");
+  if(!month.count)panel.querySelector(".recordedDays .dayBars").append(localNode("p",prefs.autoRecord===false?
+    "No sessions recorded in the last 30 days. Automatic recording is off in Settings.":
+    "No sessions recorded in the last 30 days. Play with Nexus open and each day gets a bar."));
   if(month.note)panel.append(Object.assign(localNode("small",month.note),{className:"quiet"}));
 }
 function libraryOverview(t,tab){
@@ -1193,14 +1200,14 @@ function libraryOverview(t,tab){
     const url=product.provider==="Steam"?steamStoreUrl+"app/"+game.id+"/":providerProductLink("GOG",game.url);
     openDestination(url || "https://www.gog.com/en/games?query="+encodeURIComponent(t.name));
   };
-  const month=overview || tab==="Activity"?recordedMonth(t.key):null;
+  const month=recordedMonth(t.key);
   const online=[];
   if(overview || tab==="Gameplay"){
     const play=steamPanel(first,overview?"Your time":"Your gameplay","activity",overview?()=>showTab("Activity"):null);
     const detail=localNode("div","");
     detail.id="playDetails";
     // The stage already shows total playtime and the last time played.
-    const cells=overview?[...(steam?[["Steam, last 14 days",t.fortnight==null?"—":duration(t.fortnight)]]:[]),...(month?.stats||[])]:
+    const cells=overview?[...(steam?[["Steam, last 14 days",t.fortnight==null?"—":duration(t.fortnight)]]:[]),...month.stats]:
       [["Playtime",t.minutes==null?"—":duration(t.minutes)],["Last 14 days",t.fortnight==null?"—":duration(t.fortnight)],["Last played",localDate(t.lastPlayed)]];
     if(cells.length)detail.append(statCells(cells));
     play.append(detail);
@@ -1211,13 +1218,13 @@ function libraryOverview(t,tab){
 
     if(!overview)play.append(links);
     if(steam && t.minutes==null)play.append(localNode("small","Steam playtime is unavailable for this account."),buttonNode("Connections",connections));
-    if(!steam)play.append(localNode("small","Playtime unavailable from this client."));
+    if(!steam && !overview)play.append(localNode("small","Playtime unavailable from this client."));
     if(overview){
-      if(month)recordedDays(play,month);
-      else personalTrend(play,t);
+      recordedDays(play,month);
+      if(steam)play.append(Object.assign(localNode("small","Steam counts all your time in the game. Nexus counts only the sessions it recorded while it was open."),{className:"quiet"}));
     }
   }
-  if(month && !overview){
+  if(tab==="Activity" && month.count){
     const recorded=steamPanel(first,"Recorded in the last 30 days","clock-3");
     recorded.append(statCells(month.stats));
     recordedDays(recorded,month);

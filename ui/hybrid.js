@@ -527,7 +527,7 @@ function chooseSession(start){
   refreshPC();
   $(`.sessionStrip [data-start="${start}"]`)?.focus({preventScroll:true});
 }
-// The last 30 days of one game's recordings, or null without any.
+// The last 30 days of one game's recordings. Measurements that no session has are left out.
 function recordedMonth(key){
   const now=Date.now(),cutoff=now-activityWindow,days=recordingDays(cutoff,now);
   let open=0,active=0,known=0,count=0,frames=0,frameSeconds=0;
@@ -541,10 +541,9 @@ function recordedMonth(key){
     if(played!==null){active+=Math.min(played,seconds);known++}
     if(Number.isFinite(session.averageFPS)){frames+=session.averageFPS*seconds;frameSeconds+=seconds}
   }
-  if(!count)return null;
-  return {days:days.map(day=>day.seconds),stats:[["Time open",formatPlaytime(open)],
-    ["Active play",known?formatPlaytime(active):"Not recorded"],["Sessions",count],
-    ["Average FPS",frameSeconds?(frames/frameSeconds).toFixed(0):"—"]],
+  return {count,days:days.map(day=>day.seconds),stats:[["Nexus, last 30 days",count?formatPlaytime(open):"—"],
+    ...(count?[["Sessions",count]]:[]),...(known?[["Active play",formatPlaytime(active)]]:[]),
+    ...(frameSeconds?[["Average FPS",(frames/frameSeconds).toFixed(0)]]:[])],
     note:known && known<count?`Active play covers ${known} of ${count} sessions. It is unknown for the rest.`:""};
 }
 function gameLabel(session){
