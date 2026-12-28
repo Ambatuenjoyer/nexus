@@ -12,7 +12,7 @@
 |---|---|
 | **Library** | Installed and owned games in one place, sorted by what you are playing, paused or saving for later. Press Ctrl+K to find a game |
 | **Game pages** | Playtime, achievements, notes for the next session, player counts and reviews |
-| **Store and Steam profile** | Steam's own pages inside Nexus |
+| **Store and Community** | Steam's own store and community pages inside Nexus |
 | **Activity** | Records your sessions: time open, active play, FPS, and processor, graphics card and memory use |
 | **My stats** | Your habits, genres and streaks, and what to play next. Needs [your own server](server/README.md) |
 | **Luma** | Your recent games in the top bar of [Luma](https://github.com/Ambatuenjoyer/Luma), in the same design |
