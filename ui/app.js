@@ -819,63 +819,6 @@ function detail(i, tab = "Overview", keep = false) {
       $("#curve").getAttribute("d") + " L600 90 L0 90 Z",
     );
 }
-function settings(t = "Appearance") {
-  if(window.launcher && t==="Plugins")return connections();
-  show(
-    '<h2>Settings</h2><div class="tabs">' +
-      ["Appearance", "Plugins", "Server", ...(window.launcher ? ["Updates"] : [])]
-        .map((n) => button(n, "settings('" + n + "')", "", n === t))
-        .join("") +
-      "</div>" +
-      (t === "Appearance"
-        ? (hybrid ? hybridSettings() : "") + '<label class="setting">Theme<select onchange="theme(this.value)">' +
-          options([...(hybrid ? ["Luma"] : []), "Dark", "Light", "OLED"], prefs.theme) +
-          `</select></label>${[
-            ["adaptive", "Match game accent colors"],
-            ["backdrop", "Blurred game artwork"],
-            ["effects", "Interface motion"],
-            ["particles", "Floating particles"],
-          ]
-            .map(
-              ([key, title]) =>
-                '<label class="setting">' +
-                title +
-                '<input style="flex:none" type="checkbox" ' +
-                (prefs[key] ? "checked" : "") +
-                ' onchange="prefs.' +
-                key +
-                '=this.checked;save();nav()"></label>',
-            )
-            .join("")}${window.launcher ? libraryInactivitySetting() : ""}<p>Changes are saved on this device.</p>${window.nexusSession?`<button onclick="window.nexusSession({}).then(()=>this.textContent='Automatic sign-in disabled').catch(e=>alert(e.message))">Forget saved sign-in</button>`:""}`
-        : t === "Updates"
-          ? updateSettings()
-        : t === "Plugins"
-          ? "<p>Preview preferences only. No plugins are installed.</p>" +
-            ["Steam", "GOG", "Epic", "XIVLauncher", "Performance monitor"]
-              .map(
-                (n) =>
-                  `<label class="setting">${n}<input style="flex:none" type="checkbox" ${prefs.plugins[n] ? "checked" : ""} onchange="prefs.plugins['${n}']=this.checked;save()"></label>`,
-              )
-              .join("")
-          : window.nexusHomeServer ? homeServerSettings() : "<h3>Unraid · Not connected</h3>" +
-            stats([
-              ["Processor", "8 cores"],
-              ["Capacity", "8 TB"],
-              ["Network", "1 Gbps"],
-            ]) +
-            "<p>Sample hardware. Session sync and monitoring are not connected in this preview.</p>"),
-  );
-}
-function profile() {
-  if(window.launcher)return connections();
-  show(
-    "<h2>Profile</h2><p>Local preview profile · Steam disconnected</p>" +
-      stats([
-        ["Games", games.length],
-        ["Favorites", games.filter((g) => g.fav).length],
-      ]),
-  );
-}
 function secondary() {
   if(hybrid && area==="Activity") {
     page.innerHTML=activityPage();

@@ -20,6 +20,7 @@ const enabled=p=>prefs.sources?.[p]!==false;
 window.localLibraryActive=()=>!!window.launcher && !previewLibrary;
 function startLauncher(send){
   window.launcher=send;
+  paintAvatar();
   launcher("accounts");
   launcher("scan");
   launcher("autoRecord",{pid:prefs.autoRecord===false?0:1});
@@ -92,26 +93,29 @@ function launcherMessage(m){
   }
   else if(!selected && inLibrary()) render();
 }
-function connections(){
-  const active=modal.contains(document.activeElement)?document.activeElement.id:"";
-  const scroll=modal.scrollTop;
+// The Accounts part of Settings, also opened by the Connections button in the library.
+function connections(){settings("Accounts")}
+function accountSettings(){
   const rows=sources.slice(0,5).map((p,i)=>{
     const count=localTitles.filter(g=>g.platform===p && g.id).length;
     const client=clients.includes(p);
     return `<div class="integration"><div><b>${sourceNames[i]}</b><small>${client?"Client detected":"Client not found"} · ${count} installed</small></div>
       <button onclick="launcher('client',{draft:'${p}'})">${client?"Open client":"Get client"} ↗</button>
-      <label><input type="checkbox" ${enabled(p)?"checked":""} onchange="setSource('${p}',this.checked)"> Show</label></div>`;
+      <label>Show <input type="checkbox" aria-label="Show ${sourceNames[i]} games" ${enabled(p)?"checked":""} onchange="setSource('${p}',this.checked)"></label></div>`;
   }).join("");
-  show(`<h2 id="connections">Connections</h2>
+  return `<div id="connections">
     ${window.nexusTransport?`<section class="steamConnect" aria-label="Nexus server"><b>Nexus server</b><p id="nexusConnectionStatus" role="status"></p>
-    ${nexusAccount?"":'<button id="nexusSignIn" onclick="openNexusLogin()">Sign in to Nexus</button>'}</section>`:""}
-    <div class="steamConnect"><b>Steam account</b><p id="steamIdentity"></p>
-    ${linkedSteam?`<button onclick="launcher('unlink')">Disconnect</button>${canSync?`<button onclick="launcher('sync')">Sync games</button>`:"<small>Set NEXUS_STEAM_WEB_API_KEY in Windows and restart Nexus to sync owned games. Local games still work.</small>"}`:`<button id="connectSteam" class="primary" ${steamLoginPending?'aria-disabled="true"':''} onclick="connectSteam()">Connect Steam ↗</button>
-    <p id="steamLoginStatus" role="status"></p>`}</div>
+    <div class="storeConnectionActions">${nexusAccount?`<button id="nexusSync" onclick="syncNexus()">Sync now</button><button onclick="openActivityBackup()">Sync and restore…</button>`:'<button id="nexusSignIn" class="primary" onclick="openNexusLogin()">Sign in to Nexus</button>'}
+    ${nexusAccount || nexusRemembered?'<button id="nexusSignOut" onclick="signOutNexus()">Sign out</button>':""}</div></section>`:""}
+    <section class="steamConnect" aria-label="Steam account"><b>Steam account</b><p id="steamIdentity"></p>
+    <div class="storeConnectionActions">${linkedSteam?`${canSync?`<button id="steamSync" onclick="launcher('sync')">Sync games</button>`:""}<button id="steamUnlink" onclick="launcher('unlink')">Disconnect</button>`:`<button id="connectSteam" class="primary" ${steamLoginPending?'aria-disabled="true"':''} onclick="connectSteam()">Connect Steam ↗</button>`}</div>
+    ${linkedSteam?canSync?"":"<small>Set NEXUS_STEAM_WEB_API_KEY in Windows and restart Nexus to sync owned games. Local games still work.</small>":'<small id="steamLoginStatus" role="status"></small>'}</section>
     ${importedStores.map(storeConnectionCard).join("")}
     <h3>Game sources</h3>
-    ${rows}<button onclick="modal.close();refreshLocal()">Rescan games</button>
-    <button onclick="editOwnedImports()">Import Epic and GOG games</button>`);
+    ${rows}<div class="storeConnectionActions"><button onclick="modal.close();refreshLocal()">Rescan games</button>
+    <button onclick="editOwnedImports()">Import Epic and GOG games</button></div></div>`;
+}
+function paintAccountSettings(){
   const status=$("#steamLoginStatus");
   if($("#nexusConnectionStatus"))$("#nexusConnectionStatus").textContent=backupStatus();
   $("#steamIdentity").textContent=linkedSteam?"Verified SteamID · "+linkedSteam:"Sign in on Steam’s website to link your SteamID.";
@@ -121,12 +125,6 @@ function connections(){
     const status=$("#status"+platform);
     if(status)status.textContent=account?.status || "";
   }
-  if(active){
-    const target=document.getElementById(active) ||
-      (active.startsWith("disconnect") ? document.getElementById(active.replace("disconnect","action")) : null);
-    if(target) target.focus({preventScroll:true});
-  }
-  modal.scrollTop=scroll;
 }
 function storeConnectionCard(platform){
   const account=storeConnections.get(platform);
@@ -172,7 +170,7 @@ function editOwnedImports(){
   const actions=localNode("div","");
   const saveButton=localNode("button","Save owned games");
   saveButton.className="primary";
-  const back=buttonNode("Back to Connections",connections);
+  const back=buttonNode("Back to Accounts",connections);
   back.type="button";
   actions.append(saveButton,back);
   form.append(actions);

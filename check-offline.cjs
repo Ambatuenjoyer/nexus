@@ -28,7 +28,7 @@ async function open(browser,{storage={},session=null,server="down"}={}){
       for(const [key,value] of Object.entries(storage))localStorage.setItem(key,JSON.stringify(value));
     }
     const listeners=[];
-    const host=window.fakeHost={ops:[],api:[],session,server,library:{games:{"steam:123":{note:"Saved note"}},collections:{}},
+    const host=window.fakeHost={ops:[],api:[],session:sessionStorage.signedOut?null:session,server,library:{games:{"steam:123":{note:"Saved note"}},collections:{}},
       say:data=>listeners.forEach(listener=>listener({data}))};
     const api=m=>{
       const at=new URL(m.url).pathname, body=m.payload&&JSON.parse(m.payload);
@@ -48,6 +48,7 @@ async function open(browser,{storage={},session=null,server="down"}={}){
           if(m.op==="nexusApi")host.say({nexusReply:m.pid,...api(m)});
           if(m.op==="nexusSession"){
             if(m.payload)host.session=m.payload==="{}"?null:JSON.parse(m.payload);
+            if(m.payload==="{}")sessionStorage.signedOut="1";
             host.say({nexusReply:m.pid,status:200,body:JSON.stringify(host.session)});
           }
           if(m.op==="scan")host.say({platforms:["Steam"],installedGames:[{id:7,key:"steam:123",name:"Offline Game",platform:"Steam"}]});
@@ -120,6 +121,48 @@ const checks={
     await page.locator("#nexusLogin").waitFor();
     await page.keyboard.press("Escape");
     assert(!await page.evaluate(()=>modal.open));
+    assert.deepEqual(page.errors,[]);
+  },
+  async "signing out from the profile menu"(browser){
+    const page=await open(browser,{storage:account,session,server:"up"});
+    await page.waitForFunction(()=>nexusAccount?.status==="Up to date");
+    const avatar=page.getByRole("button",{name:"Profile",exact:true}), menu=page.locator("#profileMenu");
+    assert.equal(await avatar.innerText(),"F");
+    await avatar.click();
+    assert.match(await menu.innerText(),/fixture\s+Up to date/);
+    await menu.getByRole("button",{name:"Settings"}).click();
+    for(const name of ["Library","Accounts","Server","Updates","Appearance"]){
+      await page.locator(".settingsTabs").getByRole("button",{name}).click();
+      assert(await page.locator(".settingsPane").getByRole("heading",{name,exact:true}).isVisible());
+    }
+    await page.getByLabel("Theme").selectOption("Dark");
+    assert(await page.getByLabel("Floating particles").isVisible());
+    await page.getByLabel("Theme").selectOption("Luma");
+    assert.equal(await page.getByLabel("Floating particles").count(),0);
+    await page.keyboard.press("Escape");
+    await avatar.click();
+    await menu.getByRole("button",{name:"Sign out"}).click();
+    await page.waitForFunction(()=>fakeHost.session===null);
+    assert(!await page.evaluate(()=>nexusAccount || nexusRemembered || modal.open));
+    const calls=await page.evaluate(()=>{saveLocal("steam:123","note","After sign-out");return fakeHost.api.length});
+    await page.waitForTimeout(2200);
+    assert.equal(await page.evaluate(()=>fakeHost.api.length),calls);
+    await page.reload();
+    await page.getByText("Offline Game").first().waitFor();
+    assert.equal(await page.evaluate(()=>localPrefs["steam:123"].note),"After sign-out");
+    await avatar.click();
+    assert.equal(await menu.getByRole("button",{name:"Sign out"}).count(),0);
+    await menu.getByRole("button",{name:"Sign in to Nexus"}).click();
+    await page.locator("#nexusLogin").waitFor();
+    assert.deepEqual(page.errors,[]);
+  },
+  async "signing out while the server is away"(browser){
+    const page=await open(browser,{storage:account,session});
+    await page.waitForFunction(()=>nexusOffline.startsWith("Server offline"));
+    await page.evaluate(()=>{profile();fakeHost.server="up"});
+    await page.getByRole("button",{name:"Sign out"}).click();
+    await page.waitForTimeout(3500);
+    assert.deepEqual(await page.evaluate(()=>[fakeHost.session,nexusAccount]),[null,null]);
     assert.deepEqual(page.errors,[]);
   },
   async "session expiring while signed in"(browser){
