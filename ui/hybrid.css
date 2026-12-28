@@ -134,12 +134,8 @@ html,.rail,.tabs {scrollbar-width:thin;scrollbar-color:#8792aa60 transparent}
 
 .activityColumns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start }
 .activityColumns > * { min-width:0 }
-.activityServer { margin-block:24px }
 @media(max-width:850px){.activityColumns{grid-template-columns:1fr}}
 .activityGameArt {width:52px;height:34px;object-fit:cover;border-radius:4px;float:left;margin-right:8px}
-.serverStorageSplit {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.serverTelemetry svg {width:100%;height:auto;margin-top:12px}
-@media(max-width:850px){.serverStorageSplit{grid-template-columns:minmax(0,1fr)}}
 .dayBars .stackedDay {flex-direction:column-reverse;align-items:center;justify-content:flex-start}
 .dayBars .stackedDay i,.dayBars .stackedDay:is(:hover,:focus) i {background:var(--bar-color);border-radius:1px;flex-shrink:0}
 .activityGames summary strong::before {content:"";display:inline-block;width:.55em;height:.55em;margin-right:.45em;border-radius:2px;background:var(--game-color)}

@@ -75,6 +75,8 @@ const checks={
     await page.evaluate(()=>{currentPC.start-=2*86400000;meterEvent({finished:120,active:500})});
     // Active play is never longer than the session.
     assert.equal(await page.evaluate(()=>historyPC[0].active),120);
+    assert.equal(await page.getByText("Server statistics").count(),0);
+    assert(await page.evaluate(()=>!!($(".activityTimeline").compareDocumentPosition($("#pcBody")) & Node.DOCUMENT_POSITION_FOLLOWING)));
     const summary=page.locator("#activitySummary");
     const text=(await summary.innerText()).replace(/\s+/g," ");
     // Open: 2 + 10 + 20 minutes. Active: 2 + 5 minutes, unknown for the ten-minute session.
