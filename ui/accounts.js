@@ -40,7 +40,11 @@ function launcherMessage(m){
   if(m.steamStats){
     if(m.identity && m.identity===linkedSteam){
       statsByGame.set(String(m.steamStats),m);
-      if(selected && steamGameId(selected)===String(m.steamStats))paintSteamStats(m);
+      rememberProgress(m);
+      if(selected && steamGameId(selected)===String(m.steamStats)){
+        paintSteamStats(m);
+        paintSortedGame(selected);
+      }
     }
     return;
   }
@@ -62,6 +66,7 @@ function launcherMessage(m){
         $(".command select").options[0].textContent="Automatic ("+localStatus(selected)+")";
         nav();
         $(".steamLast").textContent=relativeDay(localRecent(selected));
+        paintSortReason(selected);
         paintLaunchHistory(selected);
         drawPersonalTrend(selected,statsByGame.get(steamGameId(selected))?.achievements);
       }
@@ -84,6 +89,7 @@ function launcherMessage(m){
   }
   if(m.installedGames){localTitles=m.installedGames;libraryBanners.clear();scanBusy=false}
   if(m.steamOwned&&linkedSteam&&m.identity===linkedSteam){owned=m.steamOwned;ownershipCached=!!m.cached}
+  scheduleSortFacts();
   if($("#connections")&&modal.open)connections();
   if(!localLibraryActive())return;
   if(selected?.key){
@@ -255,7 +261,7 @@ function localStatus(game,now=Date.now(),manual=""){
   const last=localRecent(game);
   if(!last)return "Backlog";
   const idle=now-last;
-  if(idle>=restartDays()*dayMs)return "On hold";
+  if(idle>=restartDays()*dayMs)return sortIdleGame(game,now)[0];
   if(idle>=14*dayMs)return "Paused";
   return belowPlayingMinimum(game)?"Backlog":"Playing";
 }
@@ -266,7 +272,16 @@ function libraryInactivitySetting(){
   return `<label class="setting">Move inactive games to On hold<select onchange="setRestartDays(this.value)">
     <option value="30" ${restartDays()===30?"selected":""}>After 30 days</option>
     <option value="60" ${restartDays()===60?"selected":""}>After 60 days</option>
-    </select></label><p>Automatic status moves games with recorded play history to Paused after 14 days. Choose Automatic on a game page to clear a manual status.</p>`;
+    </select></label>`+
+    settingSwitch("Sort On hold games into categories","A status you chose yourself always stays.",sortsOnHold(),"setSortOnHold(this.checked)")+
+    `<ul class="sortRules">
+    <li><b>Completed</b> 80% of the achievements or more</li>
+    <li><b>Backlog</b> less than 2 hours played</li>
+    <li><b>Endless</b> online games without an ending</li>
+    <li><b>Dropped</b> less than 10 hours played, not touched for a year</li>
+    <li><b>Archived</b> played for longer, not touched for a year</li>
+    <li><b>On hold</b> everything else</li></ul>
+    <p>Games move to Paused after 14 days. The game page shows why a game was sorted. Choose Automatic there to clear a status you chose.</p>`;
 }
 function setRestartDays(value){
   prefs.restartDays=Number(value)===60?60:30;
@@ -577,6 +592,7 @@ function localDetails(t,tab="Overview",keep=false){
   if(steamData)$(".steamTime").textContent=t.minutes==null?"Unavailable":duration(t.minutes);
   else $(".recordedTime").textContent=recordedMonth(t.key)?.stats[0][1] ?? "Nothing yet";
   $(".steamLast").textContent=relativeDay(localRecent(t));
+  paintSortReason(t);
   $("#localLaunch").onclick=()=>{
     if(t.id)launchLocal(t.key);
     else if(steam)launcher("installSteam",{id:Number(t.steamId)});
@@ -594,6 +610,7 @@ function localDetails(t,tab="Overview",keep=false){
   gameStatus.onchange=()=>{
     saveLocal(t.key,"status",gameStatus.value);
     t.status=localStatus(t,Date.now(),gameStatus.value);
+    paintSortReason(t);
     nav();
   };
   $("#localFavorite").onclick=e=>{

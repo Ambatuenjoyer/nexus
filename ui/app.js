@@ -627,12 +627,14 @@ function filters() {
   );
 }
 function more() {
+  const listed=window.localLibraryActive?.()?realGames().filter(g=>localCollectionMatches(g,area)):[];
+  const count=s=>`<small class="tabCount" aria-hidden="true" data-count="${listed.filter(g=>g.status===s).length||""}"></small>`;
   show(
     "<h2>More statuses</h2>" +
       statuses
         .slice(5)
         .filter(s=>s!=="Restart" || !window.localLibraryActive?.())
-        .map((s) => button(s, "changeStatus('" + s + "');modal.close()"))
+        .map((s) => button(s + count(s), "changeStatus('" + s + "');modal.close()"))
         .join(""),
   );
 }
