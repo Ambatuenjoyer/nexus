@@ -99,7 +99,7 @@ function paintPlayState() {
 let turning = false, latestTurn;
 const artWait = 200;
 function turnPage(draw) {
-  if (!hybrid || calm() || !document.startViewTransition) { draw(); return; }
+  if (calm() || !document.startViewTransition) { draw(); return; }
   // Where the page itself scrolls, the sidebar and header stay out of the fade.
   const root = document.documentElement;
   root.classList.toggle("turningPage", pageScroll() === page);

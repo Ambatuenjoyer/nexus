@@ -661,12 +661,14 @@ function edit(i, key, v) {
 }
 let originFocus;
 function backToLibrary() {
-  return turnPage(() => {
+  const draw = () => {
     selected = null;
     render();
     (originFocus?.() || query).focus({preventScroll: true});
     pageScroll().scrollTop = originY;
-  });
+  };
+  // Only the launcher's own page has stage.js.
+  return hybrid ? turnPage(draw) : draw();
 }
 function openGame(g) {
   if(!inLibrary()){
@@ -746,7 +748,7 @@ function setGameLogo(url) {
   logo.src=url;
 }
 function detail(i, tab = "Overview", keep = false) {
-  if (keep) drawDetail(i, tab, keep);
+  if (keep || !hybrid) drawDetail(i, tab, keep);
   else return turnPage(() => drawDetail(i, tab, keep));
 }
 function drawDetail(i, tab, keep) {
