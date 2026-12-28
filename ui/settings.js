@@ -106,6 +106,7 @@ function profile() {
     }
     const item = document.createElement("button");
     item.id = "profile" + name.replaceAll(" ", "");
+    if (name === area) item.setAttribute("aria-current", "page");
     item.innerHTML = icon(symbol) + name;
     item.onclick = () => {
       modal.close();
