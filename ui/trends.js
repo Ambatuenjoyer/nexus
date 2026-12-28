@@ -95,15 +95,17 @@ async function twitchReport(slug){
     return {viewers,channels,url:fallback,source:"TwitchMetrics",time:Date.now()};
   }
 }
-function twitchPanel(column,t){
+// Adds the Twitch audience to the Players panel. A game without one leaves no empty text behind.
+function twitchAudience(players,t){
   const slug=twitchSlug(t.name.replace(/[™®©]/g,""));
-  if(!slug)return;
-  const panel=steamPanel(column,"Twitch","users");
+  const panel=localNode("section","");
+  panel.className="twitchAudience";
+  players.append(panel);
   const link=localNode("a","");
   followCatalogLink(link,"https://www.twitch.tv/directory/category/"+slug,"Watch on Twitch ↗");
   const data=localNode("div","Checking Twitch audience…");
   data.className="trend twitch";
-  panel.append(data,link);
+  panel.append(localNode("h4","Twitch"),data,link);
   audienceData("twitch:"+slug,()=>twitchReport(slug)).then(report=>{
     if(!panel.isConnected)return;
     const summary=localNode("div","");
@@ -118,7 +120,7 @@ function twitchPanel(column,t){
     stamp.append(source);
     data.append(stamp);
   }).catch(()=>{
-    data.textContent="No verified audience data for this title.";
-    followCatalogLink(link,"https://www.twitch.tv/search?term="+encodeURIComponent(t.name),"Search Twitch ↗");
+    panel.remove();
+    if(players.children.length===1)players.remove();
   });
 }

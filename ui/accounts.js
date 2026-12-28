@@ -566,6 +566,10 @@ function gameProperties(t){
   if(t.platform==="Steam")panel.append(localNode("small","Manage the Steam Overlay, updates, betas and controller settings in Steam’s game properties."));
 }
 function localDetails(t,tab="Overview",keep=false){
+  if(keep)drawDetails(t,tab,keep);
+  else return turnPage(()=>drawDetails(t,tab,keep));
+}
+function drawDetails(t,tab,keep){
   if(importedStores.includes(t.platform))t={...t,metadataSteamId:steamRailMatch(t)?.steamAppId};
   openGame(t);
   localTab=tab;
@@ -1251,25 +1255,38 @@ function libraryOverview(t,tab){
   }
   let description;
   if(overview){
+    second.append(notes);
     const installation=[t.publisher?.trim(),t.version?.trim() && "Version "+t.version.trim()].filter(Boolean);
     if(product || installation.length){
-      const about=steamPanel(first,product?"About the game":"Installed game","layers");
+      const about=steamPanel(second,product?"About the game":"Installed game","layers");
       description=localNode("div","");
       if(installation.length)description.append(localNode("p",installation.join(" · ")));
       about.append(description);
+      if(product){
+        const links=localNode("div","");
+        links.className="gameLinks";
+        links.append(buttonNode("Store page ↗",()=>openProduct()));
+        if(steam){
+          const news=localNode("a","");
+          news.className="newsBanner";
+          followCatalogLink(news,"https://store.steampowered.com/news/app/"+product.id,"News ↗");
+          const guides=localNode("a","");
+          followCatalogLink(guides,"https://steamcommunity.com/app/"+product.id+"/guides/","Guides ↗");
+          links.append(news,guides);
+        }
+        const extras=localNode("div","");
+        extras.id="gameExtras";
+        about.append(links,extras);
+      }
     }
-    second.append(notes);
   }
+  const opinions=overview && product?steamPanel(first,steam?"Ratings and reviews":"Reviews","star"):null;
   if(overview && steam){
-    const score=steamPanel(second,"Game score","star");
     const row=localNode("div","");
     row.className="scoreRow";
     row.id="realScore";
-    const reviews=localNode("a","");
-    followCatalogLink(reviews,"https://steamcommunity.com/app/"+product.id+"/reviews/","Read Steam reviews ↗");
     const summary=localNode("div","");
     summary.className="ratingSummary";
-    summary.append(reviews);
     row.append(summary);
     const rating=localNode("label","Your rating");
     rating.className="personalScore";
@@ -1280,36 +1297,25 @@ function libraryOverview(t,tab){
     input.value=localPrefs[key]?.rating||localPrefs[key+"@"+account]?.rating||localPrefs[t.key+"@"+account]?.rating||"Unrated";
     input.onchange=()=>saveLocal(key,"rating",input.value);
     rating.append(input);
-    score.append(row,rating);
+    row.append(rating);
+    opinions.append(row);
   }
   if(overview && product){
-    if(steam)online.push(playerTrend(steamPanel(second,"Steam player count","users"),product));
-    twitchPanel(second,t);
-  }
-  if(overview && steam){
-    const dlc=steamPanel(second,"DLC & extras","layers");
-    dlc.id="gameExtras";
-    const guides=localNode("a","");
-    followCatalogLink(guides,"https://steamcommunity.com/app/"+product.id+"/guides/","Guides ↗");
-    const news=localNode("a","");
-    news.className="newsBanner";
-    followCatalogLink(news,"https://store.steampowered.com/news/app/"+product.id,"View game news ↗");
-    const links=localNode("div","");
-    links.className="gameLinks";
-    links.append(buttonNode("Store page ↗",()=>openProduct()),news,guides);
-    dlc.append(links);
+    const players=steamPanel(second,"Players","users");
+    if(steam)online.push(playerTrend(players,product));
+    twitchAudience(players,t);
   }
   if(overview && product){
     loadLibraryProduct(t,product,description,openProduct);
-    const reviews=localNode("article","");
-    first.append(reviews);
+    const reviews=localNode("div","");
+    opinions.append(reviews);
     const signal=AbortSignal.timeout(16000);
     const scores=$("#realScore");
     loadGameReviews(reviews,product,product.provider,signal,scores).then(async()=>{
       if(!steam || !reviews.isConnected || reviews.querySelector(".reviewExcerpt"))return;
       const match=await compareProduct(product,"Steam",signal);
       if(!reviews.isConnected || !match?.id)return;
-      const gog=localNode("article","");
+      const gog=localNode("div","");
       reviews.after(gog);
       await loadGameReviews(gog,match,"GOG",signal,scores);
     }).catch(()=>{});
@@ -1360,13 +1366,13 @@ async function loadLibraryProduct(t,product,panel,openProduct){
       dial.style.setProperty("--score",points+"%");
       dial.append(localNode("strong",points));
       score.prepend(dial);
-      score.querySelector(".ratingSummary").prepend(localNode("b","Metacritic · "+points+"/100"));
+      score.querySelector(".ratingSummary").prepend(localNode("b","Metacritic"));
     }
     if(raw.name && typeof steamReviewFor==="function")steamReviewFor(product,signal).then(summary=>{
       if(summary)score.querySelector(".ratingSummary").prepend(localNode("b",summary));
     }).catch(()=>{});
     if(info.hasDlc){
-      extras.append(localNode("small",raw.dlc.length+" listed add-ons"));
+      extras.append(localNode("small",raw.dlc.length+(raw.dlc.length===1?" add-on":" add-ons")));
       const data=await catalogRequest(new URL("https://store.steampowered.com/api/dlcforapp/?appid="+product.id+"&cc=de&l=english"),signal).catch(()=>null);
       for(const row of (data?.dlc||[]).slice(0,4)){
         if(!/^\d+$/.test(row.id))continue;

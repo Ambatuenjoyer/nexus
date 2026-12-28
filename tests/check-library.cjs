@@ -59,10 +59,10 @@ const path=require("node:path");
   assert.match(await p.innerText(".game .panels"),/From Steam/);
   // Every game gets the same play time chart, with or without recordings, and one day label at a time.
   assert.match(await p.innerText(".recordedDays"),/No sessions recorded in the last 30 days/);
-  await p.evaluate(()=>{
+  await p.evaluate(async()=>{
     const now=Date.now();
     historyPC=[{id:"steam:1091500",name:"Cyberpunk <Test>",start:now-3*86400000,elapsed:3600,done:true,points:[],values:[]}];
-    localDetails(realGames().find(g=>g.key==="steam:1091500"));
+    await localDetails(realGames().find(g=>g.key==="steam:1091500"));
   });
   assert.match((await p.innerText("#playDetails")).replace(/\s+/g," "),/Nexus, last 30 days 1h 0m Sessions 1$/);
   assert.equal(await p.locator(".unrecorded").count(),0);
@@ -140,11 +140,15 @@ const path=require("node:path");
   // Nothing may animate while a game runs.
   await p.locator(".recentGame").nth(2).click();
   assert.equal(await p.innerText(".game .title h1"),"Stage 1145360");
-  assert.equal(await p.evaluate(()=>document.getAnimations().length+document.querySelectorAll(".flyingArt").length),0);
-  await p.evaluate(()=>{receive({finished:5});backToLibrary()});
+  assert.equal(await p.evaluate(()=>document.getAnimations().length),0);
+  await p.evaluate(async()=>{receive({finished:5});await backToLibrary()});
   assert(!await p.evaluate(()=>document.body.classList.contains("still")));
   await p.locator('.localCard[data-game-key="steam:1145360"]').click();
-  await p.waitForFunction(()=>document.getAnimations().length===0 && !document.querySelector(".flyingArt"));
+  // The library fades into the game page as a whole: nothing in the new page starts out invisible.
+  await p.locator(".game .title").waitFor();
+  assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll(".game :is(.command,.stageStrip,.gameBar,.panels article)")]
+    .filter(node=>getComputedStyle(node).opacity!=="1").length),0);
+  await p.waitForFunction(()=>document.getAnimations().length===0);
   // Luma's Games menu gets keys and times only, and a start from there uses the same launch options.
   const fromLuma=await p.evaluate(()=>{
     log.length=0;
@@ -160,8 +164,10 @@ const path=require("node:path");
   assert.deepEqual([fromLuma[1].id,fromLuma[1].launchOptions,fromLuma[1].fromLuma],[8,"-novid",true]);
   // The bar with the tabs stays in view and gains a Play button.
   assert(await p.locator(".barPlay").isHidden());
+  await p.setViewportSize({width:1440,height:600});
   await p.evaluate(()=>{pageScroll().scrollTop=700});
   await p.locator(".gameBar.stuck .barPlay").waitFor();
+  await p.setViewportSize({width:1440,height:900});
   await p.evaluate(()=>go("Library"));
   await p.evaluate(()=>{window.opened=[];window.open=url=>opened.push(url)});
   await p.evaluate(()=>{
