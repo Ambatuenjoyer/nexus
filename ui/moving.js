@@ -167,4 +167,5 @@ document.addEventListener("keydown",event=>{
   event.stopPropagation();
 },true);
 addEventListener("resize",closeMoveMenu);
-document.addEventListener("scroll",event=>{if(moveMenu && !moveMenu.node.contains(event.target))closeMoveMenu()},true);
+// A list that is still rolling out sends scroll events too, and must not close a menu that just opened.
+document.addEventListener("wheel",event=>{if(moveMenu && !moveMenu.node.contains(event.target))closeMoveMenu()},{capture:true,passive:true});
