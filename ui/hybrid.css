@@ -1,0 +1,145 @@
+/* Hybrid preview */
+:root { --width: 254px; --gap: clamp(20px,2.1vw,44px) }
+body.dark { --bg:#0b0d12; --side:#12151c; --text:#edf0f7; --dim:#a0a9ba; --line:#ffffff14 }
+body:not(.gameAccent) { --accent:#95adff }
+body.light:not(.gameAccent) { --accent:#344da7 }
+body { --shadow:none; --cover:154px; --row:5px }
+body[data-density=Compact] { --cover:120px; --row:2px }
+body[data-density=Spacious] { --cover:195px; --row:9px }
+.ambient div { opacity:.24 }
+.ambient img { opacity:.065 }
+body:not(.inGame) .ambient { opacity:.35 }
+aside,header { background:var(--side) }
+.brand,header { height:62px }
+.brand { font-size:21px; gap:9px }
+.brand img { width:29px; height:29px; color:#8ca9ff }
+header { padding:0 var(--gap); gap:8px }
+nav button { padding:10px 12px; color:var(--dim); font-weight:500 }
+.search,.tools button,.tools select,.segment { backdrop-filter:none; background:var(--panel) }
+.search { padding:7px 12px; max-width:320px }
+.rail button { padding:var(--row) 7px; border-radius:5px; font-size:13px }
+.rail img { width:24px; height:24px; border-radius:4px }
+.rail button.active { border-color:transparent; color:var(--text); background:var(--tint) }
+.rail small { font-variant-numeric:tabular-nums }
+section:not(.game) { padding-top:var(--gap); max-width:1920px }
+.bar h1 { font-size:23px; letter-spacing:-.6px }
+.grid { grid-template-columns:repeat(auto-fill,minmax(min(var(--cover),100%),1fr)); gap:22px 16px }
+.grid .card img { border-radius:7px; transition:transform .18s ease }
+.grid .card:hover img { transform:translateY(-3px) }
+.grid .card b { font-size:14px }
+.grid .card small { font-size:12px }
+.title small { font-size:14px; color:var(--dim) }
+.command .primary { border-radius:7px; padding:13px 36px }
+.metrics,article { background:transparent; backdrop-filter:none; border:0; border-radius:0; padding:14px 0 }
+.metrics > div:first-child { padding-left:0 }
+.metrics strong { font-size:16px }
+.panels { column-gap:4%; row-gap:18px }
+.panels article { border-bottom:1px solid var(--line); padding-bottom:24px }
+.game .tabs { margin-bottom:10px }
+@media(max-width:1160px){
+  header { gap:3px; padding:0 12px }
+  nav button { padding:9px 7px }
+}
+@media(max-width:765px){
+  .title small { font-size:12px }
+  .grid { grid-template-columns:repeat(auto-fill,minmax(min(var(--cover),44%),1fr)); gap:16px 12px }
+  .metrics > div:nth-child(even) { border:none }
+}
+@media(prefers-reduced-motion:reduce){
+  .grid .card:hover img { transform:none }
+}
+
+/* Motion and charts */
+.trend { --ink:var(--accent); margin:12px 0; min-width:0 }
+.twitch { --ink:#b894ff }
+.light .twitch { --ink:#7843cf }
+.twitch small { display:block; margin-top:10px }
+.dayBars { display:flex; align-items:center; height:88px; margin:15px 0 7px; background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 33.333%); color:var(--ink) }
+.dayBars span { flex:1; position:relative; height:100%; display:flex; align-items:end; justify-content:center }
+.dayBars i { width:68%; max-width:55px; border-radius:4px 4px 0 0; background:linear-gradient(var(--ink),color-mix(in srgb,var(--ink) 25%,transparent)) }
+.dayBars span:last-child i,.dayBars span:is(:hover,:focus) i { background:var(--ink) }
+.dayBars span:is(:hover,:focus):after { content:attr(data-tip); position:absolute; bottom:100%; z-index:1; background:var(--side); color:var(--text); font-size:12px; white-space:nowrap; padding:7px; border-radius:6px; border:1px solid var(--line) }
+.dayBars span:nth-child(-n+4):after { left:0 }
+.dayBars span:nth-last-child(-n+4):after { right:0; left:auto }
+@keyframes rise { from { transform:scaleY(0) } }
+@keyframes enter { from { opacity:0; transform:translateY(7px) } }
+@keyframes draw { from { stroke-dashoffset:1 } }
+@media(prefers-reduced-motion:no-preference){
+  body:not(.still) dialog[open] { animation:enter .35s ease-out }
+  body:not(.still) .dayBars i { animation:rise .52s var(--delay,0s) ease-out backwards; transform-origin:bottom }
+  body:not(.still) #curve { stroke-dasharray:1; animation:draw 1.25s ease-out }
+  body:not(.still) :is(button,.rail img,.card img) { transition:transform .22s ease, box-shadow .22s ease, color .18s, background-color .18s, width .22s }
+  body:not(.still) .grid .card:is(:hover,:focus-visible) img { transform:translateY(-5px) scale(1.025); box-shadow:0 12px 28px var(--tint) }
+  body:not(.still) .primary:is(:hover,:focus-visible) { transform:translateY(-2px); box-shadow:0 4px 24px var(--tint) }
+  body:not(.still) .rail button:is(:hover,:focus-visible) img { transform:scale(1.16) }
+  body:not(.still) button:active { transform:scale(.97) }
+}
+.still .grid .card:hover img { transform:none }
+.still *, .still *:before,.still *:after { animation:none !important; transition:none !important }
+@media(prefers-reduced-motion:reduce){
+  *:before,*:after { animation:none !important }
+}
+
+/* Game overview */
+.gameColumn { min-width:0 }
+.gameColumn article { padding:20px 0 }
+.gameColumn .stats { grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr)); margin:12px 0 }
+.gameColumn .stats div { padding:13px }
+.sampleNotice { display:block; font-size:11px; color:var(--dim); margin:0 0 6px }
+.game a { display:inline-flex; align-items:center; gap:5px; font-size:13px; font-weight:500; text-decoration:none; color:var(--accent); padding:7px 0 }
+.game a:hover { text-decoration:underline }
+.game article>a { display:flex; justify-content:space-between; color:var(--text); border-top:1px solid var(--line); padding:12px 0 }
+.gameLinks,.personalScore,.scoreRow { display:flex; align-items:center; gap:6px 16px; flex-wrap:wrap }
+.personalScore { justify-content:space-between; font-size:13px; color:var(--dim); margin-top:10px }
+.personalScore select { background:var(--panel) }
+.scoreRow small { display:block; margin-top:5px }
+@property --progress { syntax:"<percentage>"; initial-value:100%; inherits:false }
+.scoreDial { width:68px; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--accent) min(var(--progress),var(--score)),var(--line) 0) }
+.scoreDial strong { background:var(--bg); width:58px; height:58px; border-radius:50%; display:grid; place-items:center; font-size:24px }
+@keyframes fillDial { from { --progress:0% } }
+@media(prefers-reduced-motion:no-preference){
+  body:not(.still) .scoreDial { animation:fillDial .95s ease-out }
+  body:not(.still) :is(.game a span,.badges i) { transition:transform .23s ease, box-shadow .23s ease }
+  body:not(.still) .badges i:hover { transform:translateY(-3px); box-shadow:0 8px 26px var(--tint) }
+  body:not(.still) .game a:hover span { transform:translateX(4px) }
+  body:not(.still) .grid .card:nth-child(-n+12) { animation:enter .38s ease-out backwards }
+  body:not(.still) .grid .card:nth-child(3n+2) { animation-delay:50ms }
+  body:not(.still) .grid .card:nth-child(3n+3) { animation-delay:100ms }
+  body:not(.still) .grid .card { position:relative }
+  body:not(.still) .grid .card:before { content:""; position:absolute; inset:-6px; border-radius:12px; background:linear-gradient(115deg,transparent 25%,#ffffff29 48%,transparent 65%) 130% 0 / 400% 100% no-repeat; z-index:1; pointer-events:none; transition:background-position .6s ease }
+  body:not(.still) .grid .card:hover:before { background-position:0 0 }
+}
+
+html,.rail,.tabs {scrollbar-width:thin;scrollbar-color:#8792aa60 transparent}
+.brand {border-bottom:1px solid var(--line);height:62px;align-items:center}
+.command {align-items:center}
+.command .title small {line-height:20px}
+@media(min-width:766px){.command button,.command select {height:44px}}
+.edition {display:flex;width:100%;white-space:normal;text-align:left;justify-content:space-between;border-top:1px solid var(--line);padding:14px 8px}
+.edition span,.gameLinks button {color:var(--accent);white-space:nowrap}
+.gameLinks button {padding-left:0}
+.activityLine {position:relative}
+.activityLine .dayBars {position:absolute;inset:0 -3.8% 18px;margin:0;background:none}
+.activityLine .dayBars i {display:none}
+.activityLine .dayBars span:hover {background:var(--tint)}
+.activityLine .dayBars span:hover:before {content:"";position:absolute;height:100%;width:1px;background:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.still) .trace {stroke-dasharray:1;animation:draw 1.3s ease-out}
+}
+
+.synopsis {line-height:1.6;margin:0 0 12px;color:var(--text)}
+.journal {display:block;margin:20px 0 6px;font-weight:600}
+.journal textarea {display:block;width:100%;margin-top:9px;padding:12px;min-height:84px;resize:vertical;font:inherit;font-weight:400;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:inherit}
+.journal textarea:focus {outline:1px solid var(--accent)}
+
+.activityColumns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start }
+.activityColumns > * { min-width:0 }
+.activityServer { margin-block:24px }
+@media(max-width:850px){.activityColumns{grid-template-columns:1fr}}
+.activityGameArt {width:52px;height:34px;object-fit:cover;border-radius:4px;float:left;margin-right:8px}
+.serverStorageSplit {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.serverTelemetry svg {width:100%;height:auto;margin-top:12px}
+@media(max-width:850px){.serverStorageSplit{grid-template-columns:minmax(0,1fr)}}
+.dayBars .stackedDay {flex-direction:column-reverse;align-items:center;justify-content:flex-start}
+.dayBars .stackedDay i,.dayBars .stackedDay:is(:hover,:focus) i {background:var(--bar-color);border-radius:1px;flex-shrink:0}
+.activityGames summary strong::before {content:"";display:inline-block;width:.55em;height:.55em;margin-right:.45em;border-radius:2px;background:var(--game-color)}

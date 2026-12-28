@@ -1,0 +1,22 @@
+name: Server update
+on:
+  push:
+    paths: [server-update/**, unraid/**, .github/workflows/server-update.yml]
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    container: python:3.13-slim # The image the server runs in.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -B -m unittest unraid.test_profile unraid.test_dashboard unraid.test_home_assistant
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows side of the update
+        shell: powershell
+        run: .\server-update\check.ps1

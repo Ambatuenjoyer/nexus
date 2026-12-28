@@ -1,0 +1,10 @@
+.reviewFeed {margin-block:14px;min-width:0;overflow-wrap:anywhere;white-space:normal}
+.reviewFeed .reviewHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.reviewFeed .reviewHead a,.reviewFeed .reviewExcerpt a {color:var(--accent);font-size:12px}
+.reviewFeed .reviewExcerpt {margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.reviewFeed .reviewExcerpt p {margin:6px 0;line-height:1.55;color:var(--text);font-size:13px}
+.reviewFeed .reviewExcerpt b {font-size:12px;color:var(--accent)}
+.reviewFeed small {display:block;margin-top:8px;color:var(--dim)}
+.game .ratingSummary {display:grid;gap:6px;min-width:0;font-size:13px}
+.game .ratingSummary b:first-child {color:var(--text)}
+.scoreRow .gogScore {background:var(--tint);padding:5px 8px;color:var(--accent);border-radius:4px}

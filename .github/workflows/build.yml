@@ -1,0 +1,121 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  NEXUS_BUILD: ${{ github.run_number }}
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          .\Build-Browser.ps1
+          .\installer\Build-Installer.ps1
+      - name: Check that the build holds nothing personal
+        run: |
+          python installer/check-private.py obj/package
+          if($LASTEXITCODE){throw 'The build is not fit to be public'}
+      - name: Upload Nexus
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nexus
+          path: obj/release/
+          if-no-files-found: error
+  # Both checks use the files that get published.
+  window:
+    needs: build
+    runs-on: windows-2022 # Newer runner images replace the blur with a solid color, because they have no graphics card.
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Nexus
+          path: obj/release
+      - name: Unpack
+        run: |
+          $setup=Start-Process obj/release/Nexus-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /UNPACK=1 /DIR=`"$PWD`"" -PassThru -Wait
+          if($setup.ExitCode){throw "Unpacking ended with $($setup.ExitCode)"}
+      - name: Run the launcher's own test
+        env:
+          NEXUS_TEST_STEAM: 1
+        run: |
+          $test=Start-Process 'bin/Nexus Launcher.exe' '--test' -PassThru
+          if(!$test.WaitForExit(180000)){Stop-Process -Id $test.Id;throw 'The test did not finish'}
+          $result=Get-Content bin/test.txt -Raw
+          $result
+          if($result -notmatch 'PASS'){throw 'The test failed'}
+      - name: Check the glass window
+        run: |
+          Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize EnableTransparency 1
+          .\check-glass.ps1
+      - name: Check that a lost page comes back
+        run: .\check-recovery.ps1
+      - name: Check the connection to Luma
+        run: .\check-luma.ps1
+      - name: Upload window pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: window
+          path: bin/*.png
+          if-no-files-found: ignore
+  update:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Nexus
+          path: obj/release
+      - name: Unpack
+        run: |
+          $setup=Start-Process obj/release/Nexus-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /UNPACK=1 /DIR=`"$PWD\obj\package`"" -PassThru -Wait
+          if($setup.ExitCode){throw "Unpacking ended with $($setup.ExitCode)"}
+      - name: Check the address updates come from
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $number=[regex]::Match((Get-Content Updates.cs -Raw),'UpdateRepository="(\d+)"').Groups[1].Value
+          $source=Invoke-RestMethod "https://api.github.com/repositories/$number" -Headers @{Authorization="Bearer $env:GH_TOKEN"}
+          "Updates come from $($source.full_name)"
+          if($source.private -or $source.name -ne 'nexus'){throw 'That is not the public Nexus repository'}
+      - name: Install, update and go back
+        run: .\installer\check-update.ps1
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: [window, update]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: build-${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Nexus
+      - name: Publish the download
+        run: |
+          gh release create "$TAG" Nexus-Setup.exe --latest --target "$GITHUB_SHA" --title "Nexus ${TAG/-/ }" \
+            --notes "Run Nexus-Setup.exe to install. An installed Nexus updates itself."

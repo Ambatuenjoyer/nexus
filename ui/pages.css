@@ -1,0 +1,371 @@
+/* Library, game page and Activity. Built from theme variables only, so every theme gets the same layout. */
+body { --page:var(--bg); --card:var(--panel); --good:#73c5ad; --bar-top:62px; --stage:clamp(400px,60vh,640px); --strip:122px }
+body.luma { --page:var(--plate); --card:color-mix(in srgb,var(--luma-text) 5.5%,transparent); --good:var(--luma-good); --bar-top:0px }
+.quiet { color:var(--dim); font-size:12px; line-height:1.55 }
+
+/* ---- Stage: artwork behind a title and actions, with a strip along its lower edge ---- */
+.stage { position:relative; display:flex; flex-direction:column; gap:0; justify-content:flex-end; height:var(--stage); padding:0 var(--gap); isolation:isolate; overflow-x:clip }
+/* The picture fades out at its lower edge and continues as a blurred glow behind the page. */
+.stageArts { display:contents }
+.stageArt, .steamHighlights .feature { background-size:0 0; background-repeat:no-repeat }
+.stageArt { position:absolute; inset:0; z-index:-2; opacity:0; pointer-events:none }
+.stageArt.shown { opacity:1 }
+.stageArt::before, .stageArt::after, .steamHighlights .feature::before, .steamHighlights .feature::after { content:""; position:absolute; background-image:inherit; background-repeat:no-repeat; background-size:cover }
+.stageArt::before, .steamHighlights .feature::before, .gameHeader > img { inset:0; background-position:center 22%; border-radius:inherit; -webkit-mask:linear-gradient(#000 42%,transparent 97%); mask:linear-gradient(#000 42%,transparent 97%) }
+.stageArt::after, .steamHighlights .feature::after { z-index:-1; left:0; top:50%; width:25%; height:calc(var(--stage)*.32); background-position:center; transform:scale(4); transform-origin:0 0; filter:blur(18px) saturate(1.25); opacity:.27; -webkit-mask:linear-gradient(#000 30%,transparent 92%); mask:linear-gradient(#000 30%,transparent 92%) }
+.noart :is(.stageArt,.steamHighlights .feature)::after { display:none }
+.stage::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(90deg,#08090cd1,#08090c73 34%,transparent 64%),linear-gradient(0deg,#08090c99,transparent 60%),linear-gradient(#08090c66,transparent 22%); -webkit-mask:linear-gradient(#000 60%,transparent); mask:linear-gradient(#000 60%,transparent) }
+#page > :is(.libraryHome,.stage) ~ * { position:relative; z-index:1 }
+.light .stage { --text:#fff; --dim:#ffffffc7; color:#fff }
+.light .stage::before { -webkit-mask:none; mask:none; background:linear-gradient(90deg,#08090cd9,#08090c80 40%,#08090c40),linear-gradient(0deg,#08090ce0,transparent 70%) }
+
+.stageTitle, .game .title { display:grid; grid-template-columns:minmax(0,1fr); justify-items:start; gap:4px; min-width:0; margin:0; text-align:left; overflow-wrap:anywhere; white-space:normal }
+.stageTitle strong, .game .title h1 { max-width:min(640px,100%); font-size:clamp(28px,3vw,46px); font-weight:650; letter-spacing:-.8px; line-height:1.1; margin:0 }
+.stage .gameLogo + :is(strong,h1) { font-size:17px; font-weight:600; letter-spacing:0; line-height:1.3; margin-top:16px }
+.stageTitle .last, .game .title small { font-size:13px; line-height:20px; color:color-mix(in srgb,var(--text) 78%,transparent) }
+.stage .gameLogo { width:auto; height:auto; max-width:min(340px,100%); max-height:clamp(70px,15vh,132px); object-fit:contain; object-position:left bottom; filter:drop-shadow(0 2px 12px #000a) }
+.stage .resume, .game .command { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.stage .resume { margin-top:18px }
+.stage :is(.resume,.command) :is(button,select,a), .activityLead button { height:42px; padding:0 18px; border:0; border-radius:21px; font-size:14px; font-weight:600; color:var(--text); background:color-mix(in srgb,#17181c 62%,transparent); box-shadow:inset 0 0 0 1px #ffffff1f; text-decoration:none }
+.stage .resume a { display:inline-flex; align-items:center }
+.stage :is(.resume,.command) :is(button,select,a):hover { background:color-mix(in srgb,#33353c 80%,transparent) }
+.stage :is(.resume,.command,.activityLead) .primary, .barPlay.barPlay { background:var(--accent); color:var(--page); box-shadow:none }
+.stage :is(.resume,.command) .primary { min-width:132px; padding:0 30px }
+.light .stage :is(.resume,.command,.activityLead) .primary { background:#fff; color:#15161a }
+.stage .primary:hover { filter:brightness(1.1) }
+.stage .primary svg, .barPlay svg { width:16px; height:16px; fill:currentColor }
+.playState { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600 }
+.playState.playing::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--good) }
+
+.stage .stageStrip { flex:none; display:flex; align-items:center; gap:0; height:var(--strip); margin-top:14px }
+.stageStrip > div { display:block; min-width:0; padding:0 clamp(18px,2.6vw,44px); border-left:1px solid color-mix(in srgb,var(--text) 14%,transparent) }
+.stageStrip > div:first-child { padding-left:0; border:0 }
+.stageStrip small { display:block; font-size:12px; color:color-mix(in srgb,var(--text) 70%,transparent) }
+.stageStrip strong { display:block; margin-top:5px; font-size:clamp(18px,1.7vw,25px); font-weight:600; letter-spacing:-.4px; font-variant-numeric:tabular-nums; white-space:nowrap }
+
+/* ---- Bars that stay at the top while the page scrolls ---- */
+.barMark { display:block; height:1px; margin-bottom:-1px }
+#page > :is(.libraryBar,.gameBar) { position:sticky; top:var(--bar-top); z-index:2 }
+:is(.libraryBar,.gameBar)::before { content:""; position:absolute; inset:0; z-index:-1; border-bottom:1px solid var(--line); background:var(--page); opacity:0; pointer-events:none }
+.stuck::before { opacity:1 }
+.barTitle { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:220px; font-weight:600; margin-right:14px }
+.barPlay { flex:none; margin-left:auto; height:34px; padding:0 18px; border-radius:17px }
+.gameBar:not(.stuck) :is(.barTitle,.barPlay) { visibility:hidden; opacity:0 }
+.gameBar:not(.stuck) .barTitle { max-width:0; margin:0 }
+
+/* ---- Library ---- */
+.libraryHome { position:relative; margin:calc(-1*var(--gap)) calc(-1*var(--gap)) 0 }
+.libraryHome .libraryShelfViewport { height:var(--stage); margin:0 }
+.libraryHome .stage { height:100% }
+.libraryHome .libraryShelfControls { position:absolute; z-index:2; top:20px; left:calc(var(--gap) - 6px); gap:4px; margin:0; padding:4px; border-radius:20px; background:#0c0d10a6; color:#fff }
+.shelfTab { position:relative; overflow:hidden; height:30px; padding:0 14px; border-radius:15px; font-size:13px; font-weight:500; color:#ffffffb8 }
+.shelfTab.active { background:#ffffff24; color:#fff }
+.libraryHome .libraryProgress { position:absolute; inset:auto 12px 2px; height:2px; border-radius:1px; background:#fff; transform:scaleX(0); transform-origin:left }
+.libraryHome .libraryProgress::before { display:none }
+.libraryHome .libraryRotation { color:#fff; width:30px; height:30px; border-radius:15px }
+.feature { min-width:0 }
+.feature .hero { display:block; padding:0; border:0; background:none; overflow:visible; aspect-ratio:auto; border-radius:12px; max-width:100% }
+.feature .hero:hover { outline:none }
+.feature .hero:focus-visible { outline:2px solid var(--accent); outline-offset:8px }
+.stage .recentGames { gap:12px; overflow-x:auto; overflow-y:hidden; margin-inline:-8px; padding-inline:8px }
+.recentGame { flex:none; padding:0; width:62px; border-radius:9px; opacity:.72 }
+.recentGame:hover { background:none }
+.recentGame > img, .recentGame .localPoster { width:62px; height:93px; aspect-ratio:auto; object-fit:cover; border-radius:9px; padding:6px; font-size:10px; line-height:1.2 }
+.recentGame > img { padding:0 }
+.recentGame .localPoster img { position:absolute; inset:0; width:100%; height:100%; border-radius:inherit }
+.recentGame .localPoster ~ * { display:none }
+.recentGame:is(.active,:hover,:focus-visible) { opacity:1 }
+.recentGame.active { box-shadow:0 0 0 2px var(--text); transform:translateY(-3px) }
+.emptyStage { display:grid; place-content:center; height:100%; color:var(--dim) }
+/* Popular Steam games: the first fills the stage, the others sit in its strip. */
+.libraryShelfViewport .steamHighlights { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(2,minmax(0,250px)); grid-template-rows:minmax(0,1fr) var(--strip); gap:0 12px; height:100%; margin:0; padding:0 var(--gap); color:#fff }
+.steamHighlights .feature { grid-area:1/1/2/3; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; padding-bottom:14px }
+.steamHighlights .feature::before { z-index:-2 }
+.steamHighlights .feature::after { z-index:-3 }
+.steamHighlights::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(90deg,#08090cd1,#08090c73 34%,transparent 64%),linear-gradient(0deg,#08090c99,transparent 60%),linear-gradient(#08090c66,transparent 22%); -webkit-mask:linear-gradient(#000 60%,transparent); mask:linear-gradient(#000 60%,transparent) }
+.steamHighlights .eyebrow { font-size:13px; font-weight:600; opacity:.8; margin-bottom:6px }
+.steamHighlights .hero { display:grid; grid-template:none; gap:4px; color:#fff; text-decoration:none; justify-items:start }
+.steamHighlights .hero strong { font-size:clamp(28px,3vw,46px); font-weight:650; letter-spacing:-.8px; line-height:1.1; margin:0 }
+.steamHighlights .hero > * { grid-area:auto }
+.steamHighlights .last { font-size:13px; color:#ffffffc7 }
+.steamHighlights .resume { display:flex; gap:10px; margin-top:18px }
+.steamHighlights .resume :is(button,a) { display:inline-flex; align-items:center; height:42px; padding:0 20px; border-radius:21px; font-size:14px; font-weight:600; color:#fff; background:#17181c9e; box-shadow:inset 0 0 0 1px #ffffff1f; text-decoration:none }
+.steamHighlights .resume .primary { background:#fff; color:#15161a }
+.steamHighlights .sideGame { grid-row:2; align-self:center; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:2px; height:93px; padding:10px 12px; border:0; border-radius:10px; overflow:hidden; background-size:cover; background-position:center; background-color:#1b1d22; color:#fff; text-decoration:none }
+.steamHighlights .sideGame strong { font-size:14px; max-width:100%; margin:0 }
+
+.libraryHead { display:flex; align-items:baseline; gap:6px 14px; flex-wrap:wrap; margin:26px 0 4px }
+.libraryHead h1, .luma .libraryHead h1 { font-size:24px; font-weight:650; letter-spacing:-.4px }
+.bar.libraryHead > :first-child { margin-right:0 }
+.libraryHead .localActions { margin:0 -10px 0 auto; gap:0 }
+.libraryHead .localActions button { padding:7px 10px; border-radius:14px; font-size:13px; color:var(--dim) }
+.libraryHead .localActions button:hover { color:var(--text) }
+.libraryBar { display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap; margin:0 calc(-1*var(--gap)) 16px; padding:10px var(--gap) }
+.libraryBar .tabs { flex:1 1 380px; min-width:0; margin:0 0 0 -13px; gap:2px; border:0 }
+.libraryBar .tabs button, .gameBar .tabs button { height:34px; padding:0 14px; border-radius:17px; box-shadow:none; font-size:13px; color:var(--dim) }
+.libraryBar .tabs button:hover, .gameBar .tabs button:hover { color:var(--text) }
+.libraryBar .tabs button.active, .gameBar .tabs button.active { background:color-mix(in srgb,var(--text) 13%,transparent); color:var(--text); box-shadow:none }
+.libraryBar .tools :is(button,select), .libraryBar .segment { border:0; box-shadow:none; background:var(--card); height:34px; border-radius:17px }
+.libraryBar .segment { padding:3px } .libraryBar .segment button { height:28px; width:32px; padding:0; border-radius:14px; background:none }
+.libraryBar .segment .active { background:color-mix(in srgb,var(--text) 13%,transparent); color:var(--text) }
+.libraryBar .chips { display:flex; gap:6px; margin:0 } .libraryBar .chips:empty { display:none }
+.libraryGroups { gap:34px }
+.libraryStatusGroup h2 { margin-bottom:14px; font-size:16px; font-weight:600; letter-spacing:-.1px; color:var(--text) }
+.libraryStatusGroup h2::after { content:attr(data-count); margin-left:9px; font-weight:400; font-size:13px; color:var(--dim) }
+.tabCount { font-size:11px; opacity:.6; margin-left:-3px; font-variant-numeric:tabular-nums }
+.tabCount::before { content:attr(data-count) }
+.grid .card { border-radius:12px }
+.grid .localCard .localPoster, .luma .grid .card img { border-radius:12px }
+.uninstalled .localPoster { opacity:.5; filter:saturate(.45) }
+.uninstalled:is(:hover,:focus-visible) .localPoster { opacity:1; filter:none }
+
+/* ---- Game page ---- */
+.game .gameHeader { overflow:visible; padding-block:0 }
+.game .gameHeader:has(img) { height:var(--stage) }
+.gameHeader > img { z-index:-2; object-position:center 22% }
+.gameHeader > .stageArt { z-index:-3 }
+.gameHeader > .stageArt::before { display:none }
+.gameHeader .return { position:absolute; top:20px; left:calc(var(--gap) - 6px); height:38px; padding:0 16px 0 12px; border-radius:19px; font-size:13px; font-weight:500; background:#0c0d10a6; color:#fff }
+.gameHeader .return:hover { background:#2a2c32d9 }
+.game .command { padding:0; min-height:0 }
+.game .title { flex:1 0 100%; margin-bottom:8px }
+.game .command select { background:color-mix(in srgb,#17181c 62%,transparent); max-width:230px }
+.game .command option { background:#1a1b1f }
+.game .command #localFavorite, .game .command > button:last-of-type { width:42px; padding:0 }
+.game .command > button.active { color:var(--accent) }
+.game .metrics { padding:0; border:0; border-radius:0; background:none; box-shadow:none }
+.gameBar { display:flex; align-items:center; padding:10px var(--gap); min-height:54px }
+.gameBar .tabs { flex:0 1 auto; min-width:0; margin:0 0 0 -14px; gap:2px; border:0 }
+.gameBar.stuck .tabs { margin-left:4px }
+.game .content { padding:10px var(--gap) 40px }
+.sampleNotice { margin-bottom:12px }
+.game .panels { grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr); gap:16px }
+.game .panels.single { grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr)); align-items:start }
+.game .gameColumn { display:grid; gap:16px; align-content:start }
+.game .panels article, .game .panels .recorder { margin:0; padding:20px 22px; background:var(--card); border:0; border-radius:18px; box-shadow:none }
+.game .panels article:empty { display:none }
+.game .panels article h3, .game .recorder h2 { font-size:16px; font-weight:600; letter-spacing:-.1px }
+.game .panels article h3 svg { display:none }
+.game .panels article .bar { justify-content:space-between; margin-bottom:12px }
+.game .panels .stats { display:flex; flex-wrap:wrap; gap:14px 34px; margin:4px 0 10px }
+.game .panels .stats div { padding:0; background:none; border:0; box-shadow:none; transform:none }
+.game .panels .stats strong { margin-top:4px; font-size:21px; font-weight:600; letter-spacing:-.3px; font-variant-numeric:tabular-nums }
+.game .dayBars, .activityStage ~ * .dayBars { background:none }
+.game .panels .setting { background:color-mix(in srgb,var(--text) 5%,transparent); border-radius:12px }
+.game .panels article:has(.localHistory) { order:1 }
+.game .dayBars i { width:100%; max-width:none; border-radius:4px; background:color-mix(in srgb,var(--ink) 55%,transparent) }
+.game .dayBars { gap:3px }
+.game .activityLine { margin-inline:0 }
+.game .panels .dayBars:not(.activityLine .dayBars) { height:112px }
+.earnedItems { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:4px 24px }
+.game .earnedItem { align-content:start; border:0; padding-block:8px }
+.game #earnedList progress { height:6px; margin:12px 0 10px }
+.game .journal, .game .gameColumn .journal { margin:12px 0 8px }
+.game .journal textarea, .game .gameColumn .journal textarea { margin:0; min-height:92px; border:0; border-radius:12px; background:color-mix(in srgb,var(--text) 5%,transparent) }
+.game .scoreDial { width:auto; aspect-ratio:auto; background:none; display:block }
+.game .scoreDial strong { width:auto; height:auto; display:block; background:none; font-size:40px; font-weight:600; letter-spacing:-1px }
+.personalScore select { border-radius:12px; background:color-mix(in srgb,var(--text) 6%,transparent) }
+.game article > a { border:0 !important; padding:8px 0 0 !important }
+.game .gameLinks { gap:4px 18px; margin:0 0 6px !important }
+.game .gameLinks :is(a,button) { font-size:13px; font-weight:500; padding:6px 0; color:var(--accent) }
+.game .edition { border-color:var(--line); padding:11px 0; font-size:13px }
+.game .reviewFeed { margin:0 }
+.game .reviewFeed .reviewExcerpt { padding:12px 0 0; margin-top:12px; border:0; border-top:1px solid var(--line); border-radius:0; background:none }
+.game .reviewFeed .reviewHead strong { font-size:16px; font-weight:600 }
+
+/* ---- Activity ---- */
+.activityStage { --stage:clamp(330px,44vh,470px); margin:calc(-1*var(--gap)) calc(-1*var(--gap)) 18px }
+.activityHeader { position:absolute; top:20px; left:var(--gap); right:var(--gap); display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; font-size:13px }
+.activityHeader h1, .luma .activityHeader h1 { margin-right:auto; font-size:24px; font-weight:650; letter-spacing:-.4px }
+.activityHeader :is(button,label) { height:34px; padding:0 14px; border-radius:17px; background:#0c0d10a6; color:#ffffffd9 }
+.activityHeader button:hover { background:#2a2c32d9; color:#fff }
+.recordSwitch { display:flex; align-items:center; gap:9px; cursor:pointer }
+.recordSwitch input { appearance:none; flex:none; width:34px; height:20px; margin:0; border-radius:10px; background:color-mix(in srgb,var(--text) 24%,transparent); position:relative; cursor:pointer }
+.recordSwitch input::before { content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:var(--text) }
+.recordSwitch input:checked { background:var(--good) }
+.recordSwitch input:checked::before { left:17px; background:#0d0d10 }
+.activityLead h2 { font-size:13px; font-weight:500; letter-spacing:0; color:color-mix(in srgb,var(--text) 78%,transparent) }
+.activityLead p { max-width:26em; margin:6px 0 16px; color:var(--text); font-size:clamp(22px,2.2vw,32px); font-weight:650; line-height:1.2; letter-spacing:-.6px; text-wrap:balance }
+.activityStage .stageStrip { height:96px; margin-top:4px }
+.activityColumns { grid-template-columns:minmax(0,1fr); gap:16px }
+#activitySummary { padding:0; margin:0; max-width:none; display:grid; gap:12px }
+.activitySplit { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:16px }
+.activitySplit > * { min-width:0 }
+#activitySummary .activitySplit > section, .recorder.recorder, #page .activityTimeline { max-width:none; margin:0; padding:20px 22px; background:var(--card); border:0; border-radius:18px }
+#activitySummary .activitySplit > section { display:flex; flex-direction:column }
+.activitySplit h3, .activityColumns .recorder h2 { font-size:16px; font-weight:600; letter-spacing:-.1px; margin:0 }
+#activitySummary .activitySplit .dayBars { flex:1; height:auto; min-height:230px; margin:20px 0 8px; gap:3px }
+.dayBars .stackedDay { align-self:flex-end; height:max(3px,calc(var(--day,1)*100%)); border-radius:4px; overflow:visible; background:var(--line) }
+.dayBars .stackedDay i, .dayBars .stackedDay:last-child i { width:100%; max-width:none; background:var(--bar-color) }
+.dayBars .stackedDay i:last-child { border-radius:4px 4px 0 0 }
+.dayBars .stackedDay i:first-child { border-radius:0 0 2px 2px }
+.dayBars .stackedDay i:only-child { border-radius:4px 4px 2px 2px }
+.dayBars .stackedDay:is(:hover,:focus) { filter:brightness(1.15) }
+#activitySummary .activityGames { gap:2px; margin:12px -8px 0 }
+#activitySummary .activityGames li { padding:0; background:none; border:0; border-radius:12px }
+#activitySummary .activityGames li:has([open]) { background:color-mix(in srgb,var(--text) 5%,transparent) }
+.activityGames summary { position:relative; padding:9px 8px 14px; border-radius:12px; list-style:none }
+.activityGames summary::-webkit-details-marker { display:none }
+.activityGames summary:hover { background:color-mix(in srgb,var(--text) 5%,transparent) }
+.activityGames summary > span:first-child { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:12px; align-items:center; min-width:0 }
+.activityGames summary > span:first-child:not(:has(img)) { grid-template-columns:minmax(0,1fr) }
+.activityGames .activityGameArt { float:none; grid-row:span 2; width:64px; height:38px; margin:0; border-radius:8px }
+.activityGames summary strong { font-size:14px; font-weight:600; align-self:end }
+.activityGames summary strong::before { display:none }
+.activityGames summary small { color:var(--dim); font-size:12px; align-self:start }
+.activityGames summary .gameShare { flex:none; font-size:12px; font-weight:400; color:var(--dim) }
+.activityGames summary .gameShare b { color:var(--text); font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; margin:0 }
+.shareBar { position:absolute; left:8px; right:8px; bottom:6px; height:3px; border-radius:2px; background:var(--line) }
+.shareBar::before { content:""; display:block; height:100%; width:var(--share); min-width:3px; border-radius:2px; background:var(--game-color) }
+.activityPerformance { margin:0; padding:4px 12px 14px }
+.activityHow { margin:0 2px }
+.activityTimeline .bar { display:flex; align-items:center; flex-wrap:wrap; margin-bottom:4px }
+.activityTimeline .timelineControls { flex:none; max-width:100% }
+.activityTimeline .timelineControls label { flex:none; display:flex; color:var(--dim) }
+.activityTimeline .timelineControls select { width:auto; background:color-mix(in srgb,var(--text) 6%,var(--card)); border-radius:12px }
+#activityPCAverages { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#activityPCAverages div, .pcGrid button { background:color-mix(in srgb,var(--text) 4%,transparent); border:1px solid transparent; border-radius:12px }
+#activityPCAverages strong { font-weight:600; font-variant-numeric:tabular-nums }
+#fpsProblem { grid-column:1/-1; margin:4px 0 0 }
+.pcGrid button.active { border-color:color-mix(in srgb,var(--text) 45%,transparent); background:var(--tint) }
+.pcGrid small { color:var(--dim) }
+.pcGrid b { font-weight:600; font-variant-numeric:tabular-nums }
+.sessionStrip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:4px 0 14px }
+.sessionStrip button { display:grid; justify-content:stretch; justify-items:start; gap:3px; padding:11px 14px; text-align:left; border-radius:12px; border:1px solid transparent; background:color-mix(in srgb,var(--text) 4%,transparent) }
+.sessionStrip button.active { background:var(--tint); border-color:color-mix(in srgb,var(--text) 45%,transparent) }
+.sessionStrip b { max-width:100%; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600 }
+.sessionStrip small { color:var(--dim); font-size:12px }
+#sessionPC { background:color-mix(in srgb,var(--text) 6%,var(--card)); border-radius:12px; font-size:13px }
+
+@media(max-width:1000px) { .activitySplit { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:765px) {
+  #activityPCAverages, .sessionStrip { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  body { --strip:104px }
+  .stage .stageStrip:not(.recentGames) { height:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 0; padding-bottom:12px }
+  .stageStrip > div, .stageStrip > div:first-child { padding:0; border:0 }
+  .stage .gameLogo { max-height:70px }
+  .stage :is(.resume,.command) .primary { min-width:0; padding:0 22px; margin-right:0 }
+  .game .gameHeader:has(img), .activityStage { height:auto; min-height:var(--stage); padding-top:84px }
+  .activityStage { padding-top:130px }
+  .game .panels { grid-template-columns:minmax(0,1fr) }
+  .barTitle { display:none }
+  .libraryHead .localActions { width:100%; margin-left:-10px; overflow:auto; flex-wrap:nowrap }
+  .activityTimeline .timelineControls label { flex:1 1 140px }
+}
+@media(max-width:460px) { .dayBars { gap:1px } #activitySummary .activitySplit .dayBars { gap:1px } }
+
+/* ---- Motion. All of it is off while a game records, with Interface motion off, and with reduced motion in Windows. ---- */
+.flyingArt { position:fixed; z-index:1; object-fit:cover; object-position:center 22%; pointer-events:none }
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes settle { from { transform:scale(1.05); opacity:0 } }
+  @keyframes rideUp { from { opacity:0; transform:translateY(16px) } }
+  @keyframes launch { to { transform:scale(1.07) } }
+  body:not(.still) .stageArt { transition:opacity .45s ease }
+  body:not(.still) #page.entering:not([data-same-art]) .gameHeader > img { animation:settle .6s cubic-bezier(.2,.8,.2,1) backwards }
+  body:not(.still) #page.entering:not([data-same-art]) .command { animation:rideUp .42s .08s cubic-bezier(.2,.8,.2,1) backwards }
+  body:not(.still) .entering .stageStrip > * { animation:rideUp .4s calc(.08s + var(--i,0)*35ms) cubic-bezier(.2,.8,.2,1) backwards }
+  .stageStrip > :nth-child(2) { --i:1 } .stageStrip > :nth-child(3) { --i:2 } .stageStrip > :nth-child(4) { --i:3 }
+  .stageStrip > :nth-child(5) { --i:4 } .stageStrip > :nth-child(6) { --i:5 } .stageStrip > :nth-child(7) { --i:6 } .stageStrip > :nth-child(8) { --i:7 }
+  body:not(.still) .entering :is(.gameBar,.libraryHead,.activityLead) { animation:rideUp .42s .12s cubic-bezier(.2,.8,.2,1) backwards }
+  body:not(.still) .stageTitle > * { animation:enter .3s ease-out }
+  body:not(.still) :is(.game:is(.entering,.turned) .panels article,.game:is(.entering,.turned) .panels .recorder,.entering .activitySplit > section,.entering .activityColumns > .recorder) { animation:rideUp .4s cubic-bezier(.2,.8,.2,1) backwards }
+  body:not(.still) .game .gameColumn article:nth-child(2) { animation-delay:.05s }
+  body:not(.still) .game .gameColumn article:nth-child(n+3) { animation-delay:.1s }
+  body:not(.still) :is(.launching > img,.launching .stageArt.shown::before) { animation:launch 2.6s cubic-bezier(.2,.7,.3,1) forwards }
+  body:not(.still) .launching .playState { animation:enter .25s ease-out }
+  body:not(.still) .recentGame { transition:transform .2s cubic-bezier(.2,.8,.2,1), opacity .2s, box-shadow .2s }
+  body:not(.still) :is(.libraryBar,.gameBar)::before, body:not(.still) :is(.barTitle,.barPlay) { transition:opacity .18s }
+  body:not(.still) .uninstalled .localPoster { transition:opacity .18s, filter .18s }
+  body:not(.still) .recordSwitch input, body:not(.still) .recordSwitch input::before { transition:background .18s, left .18s }
+}
+
+/* ---- Store and Steam profile. Windows covers #steamFrame with Steam's page. ---- */
+#page.steamPage { display:flex; flex-direction:column; gap:8px; height:calc(100dvh - 62px); min-height:0; padding:8px; overflow:hidden }
+.steamBar { display:flex; flex:none; align-items:center; gap:2px }
+.steamBar button { padding:7px 11px; border-radius:14px; font-size:13px; white-space:nowrap; color:var(--dim) }
+.steamBar button:hover { color:var(--text) }
+.steamBar button:disabled { opacity:.35 }
+.steamBar svg { width:16px; height:16px }
+#steam-forward svg { transform:scaleX(-1) }
+#steamHost { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:12px; color:var(--dim) }
+#steamFrame { flex:1; min-height:0; display:grid; place-content:center; color:var(--dim) }
+
+/* Resizes the native window from its top edge (web.js) */
+.topEdge { position:fixed; inset:0 0 auto; height:5px; z-index:1000; cursor:ns-resize }
+.topEdge[hidden] { display:none }
+
+/* ---- Scrolling without visible scrollbars ---- */
+* { scrollbar-width:none !important }
+/* The Luma look scrolls inside the page plate, so nothing slides past the gaps between the plates. */
+.luma.dark { height:100dvh; overflow:hidden }
+.luma.dark #page { height:calc(100dvh - 56px - 3*var(--rim)); min-height:0; overflow:hidden auto; overscroll-behavior:contain; outline:none }
+
+/* ---- Glass: Windows blurs what is behind the window (BrowserHost.cs), as Luma's own panels do ---- */
+html:has(body.luma.glass) { background:transparent; color-scheme:normal }
+body.luma.glass { --sheet:color-mix(in srgb,var(--luma-surface) 28%,transparent); --plate:color-mix(in srgb,color-mix(in srgb,var(--luma-surface) 70%,black) 94%,transparent); --raised:color-mix(in srgb,var(--luma-text) 6%,transparent); --chosen:color-mix(in srgb,var(--luma-text) 17%,transparent); color-scheme:dark }
+.luma.glass header { box-shadow:none }
+.luma.glass :is(dialog,.railFooter) { background:color-mix(in srgb,var(--luma-surface) 70%,black) }
+.luma.glass :is(select option,.dayBars span::after) { background:#1a1b1f }
+
+/* ---- My stats ---- */
+.meStage .activityLead p { margin-bottom:14px }
+.meStage > span { position:absolute; top:26px; right:var(--gap); padding:6px 12px; border-radius:14px; background:#0c0d10a6; color:#fff; font-size:12px }
+.mePerson { position:absolute; top:20px; left:var(--gap); right:var(--gap); display:flex; align-items:center; gap:14px }
+.mePerson h1, .luma .mePerson h1 { margin:0; font-size:24px; font-weight:650; letter-spacing:-.4px; overflow-wrap:anywhere }
+.mePerson small { font-size:13px; color:color-mix(in srgb,var(--text) 78%,transparent) }
+.meFace { position:relative; flex:none; display:grid; place-items:center; width:56px; height:56px; border-radius:16px; overflow:hidden; background:#0c0d10a6; font-size:22px; font-weight:600 }
+.meFace img, .meCover img, .meThumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.meCards { --mark:#a993fa; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.light .meCards { --mark:#7459d6 }
+.meCard.meCard { display:grid; grid-template-columns:minmax(0,1fr); justify-content:stretch; width:auto; max-width:none; margin:0; gap:16px; align-content:start; min-width:0; padding:20px 22px; border-radius:18px; background:var(--card) }
+.meCard h2 { margin:0; font-size:16px; font-weight:600; letter-spacing:-.1px }
+.meCard h3 { margin:0 0 10px; font-size:13px; font-weight:500; color:var(--dim) }
+.meCard :is(p,small) { margin:0; color:var(--dim); font-size:13px; line-height:1.5 }
+.meWide { grid-column:1/-1 }
+.meNext { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:18px 16px }
+.meNext > div { display:flex; flex-direction:column; align-items:flex-start; min-width:0 }
+.meNextGame { display:block; width:100%; padding:0; background:none; text-align:left; white-space:normal; border-radius:12px }
+.meNextGame:hover { background:none }
+.meNextGame:hover .meCover { filter:brightness(1.12) }
+.meNextGame strong { display:block; margin:10px 0 3px; font-size:14px; font-weight:600; overflow-wrap:anywhere }
+.meNextGame small { display:block }
+.meCover { position:relative; display:grid; place-content:center; aspect-ratio:2/3; padding:10px; overflow:hidden; border-radius:12px; background:color-mix(in srgb,var(--text) 8%,transparent); text-align:center; font-size:13px }
+.meDismiss { margin-top:4px; padding:6px 0; background:none; font-size:12px; color:var(--dim) }
+.meDismiss:hover { background:none; color:var(--text); text-decoration:underline }
+.meGames, .meGenres { display:grid; gap:4px; margin:0 -8px; padding:0; list-style:none }
+.meGame { position:relative; display:flex; align-items:center; justify-content:flex-start; gap:12px; width:100%; padding:8px 8px 12px; border-radius:12px; background:none; text-align:left; white-space:normal }
+.meGame:hover { background:color-mix(in srgb,var(--text) 5%,transparent) }
+.meThumb { position:relative; flex:none; width:64px; height:38px; overflow:hidden; border-radius:8px; background:color-mix(in srgb,var(--text) 8%,transparent) }
+.meGameText { min-width:0 }
+.meGameText :is(strong,small) { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.meGameText strong { font-size:14px; font-weight:600 }
+.meShare { height:3px; border-radius:2px; background:var(--line) }
+.meShare::before { content:""; display:block; width:var(--share); min-width:3px; height:100%; border-radius:2px; background:var(--mark) }
+.meGame .meShare { position:absolute; left:8px; right:8px; bottom:5px }
+.meTaste { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:18px 34px }
+.meGenres { gap:12px; margin:0 }
+.meGenres li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; font-size:13px }
+.meGenres b { font-weight:600; font-variant-numeric:tabular-nums }
+.meGenres .meShare { grid-column:1/-1; height:4px }
+.meFacts { display:flex; flex-wrap:wrap; gap:14px 34px }
+.meFacts strong { display:block; margin-top:3px; font-size:20px; font-weight:600; letter-spacing:-.3px; font-variant-numeric:tabular-nums }
+.meBars { display:flex; align-items:flex-end; gap:3px; height:110px }
+.meBars span { position:relative; flex:1; min-width:0; height:max(3px,calc(var(--value)*100%)); border-radius:4px; background:color-mix(in srgb,var(--mark) 78%,transparent) }
+.meBars span:is(:hover,:focus) { background:var(--mark); outline:none }
+.meBars span:is(:hover,:focus)::after { content:attr(data-tip); position:absolute; z-index:3; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); padding:5px 9px; border-radius:8px; background:#17181c; color:#fff; font-size:12px; white-space:nowrap; pointer-events:none }
+.meBars span:nth-last-child(-n+4):is(:hover,:focus)::after { left:auto; right:0; transform:none }
+.meBars span:nth-child(-n+4):is(:hover,:focus)::after { left:0; transform:none }
+.meTicks { display:flex; justify-content:space-between; margin-top:7px; font-size:11px; color:var(--dim) }
+.meTicks.each span { flex:1; text-align:center }
+.meActions { display:flex; flex-wrap:wrap; gap:8px }
+.meActions button { height:36px; padding:0 16px; border-radius:18px; background:color-mix(in srgb,var(--text) 9%,transparent) }
+.meEmpty { display:grid; place-content:center; min-height:60vh }
+.meNotice.meNotice { max-width:460px }
+@media (max-width:1150px) { .meNext { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media (max-width:900px) { .meCards { grid-template-columns:minmax(0,1fr) } }
+@media (max-width:520px) { .meStage > span { top:84px; right:auto; left:var(--gap) } .meNext { grid-template-columns:repeat(2,minmax(0,1fr)) } .meStage .stageStrip { height:auto; flex-wrap:wrap; gap:12px 0; padding-bottom:16px } }
+
+/* ---- Updates ---- */
+#updateReady { background:var(--accent); color:var(--bg); font-weight:600; border-radius:14px; padding:6px 13px; white-space:nowrap }
+.luma.dark #updateReady { color:var(--luma-surface) }
+.updateActions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px }

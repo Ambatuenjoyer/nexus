@@ -1,0 +1,70 @@
+#ownedImports label {display:grid;gap:6px;margin:12px 0}
+#ownedImports textarea {
+  width:100%;padding:10px;resize:vertical;border-radius:6px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);font:inherit;
+}
+#ownedImports div {display:flex;flex-wrap:wrap;gap:8px}
+.storeConnectionActions {display:flex;flex-wrap:wrap;gap:8px}
+.storeConnectionActions button[aria-disabled="true"] {opacity:.55;cursor:default}
+.game .gameColumn,.game .panels article,.game .stats div {min-width:0;overflow-wrap:anywhere}
+.game .gameColumn .gameLinks {margin:10px 0}
+.game .earnedItem {display:grid;gap:4px;padding-block:10px;border-bottom:1px solid var(--line)}
+.game #earnedList progress {display:block;margin:10px 0;width:100%}
+.game #gameExtras > * {margin:5px 10px 5px 0}
+.game #gameExtras .edition {white-space:normal;text-align:left;width:100%}
+.game .gameColumn a {color:var(--accent)}
+.rail button[data-game-key] small {white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.game .gameColumn .bar {margin:0 0 14px;min-height:28px}
+.game .gameColumn .bar h3 {margin:0}
+.game .gameColumn .bar button {font-size:12px;padding:4px 8px;color:var(--dim);background:transparent}
+.game .gameColumn .journal {display:grid;margin-top:18px}
+.game .gameColumn .journal textarea {width:100%;margin:8px 0}
+.trend.twitch small {display:block;margin:10px 0}
+.game .gameColumn .trend.twitch {--ink:#ab86fa}
+
+.game .gameProperties {max-width:860px;width:100%;padding-inline:0}
+.gameProperties .setting input {flex:none;accent-color:var(--accent)}
+.gameProperties label[for=gameArgs],.gameProperties h3:not(:first-child) {display:block;margin:28px 0 8px;font-size:16px;font-weight:650}
+.gameProperties small {display:block;line-height:1.55;margin-top:8px}
+.gameProperties .argsRow {display:flex;gap:8px;margin-top:10px}
+.gameProperties #gameArgs {width:100%;min-width:0;flex:1;padding:12px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px}
+.railSearch {display:flex;align-items:center;gap:4px;margin:2px 0 7px}
+.railSearch :is(input,select),.railField :is(input,select) {min-width:0;width:100%;padding:8px 9px;border-radius:7px;background:var(--bg);color:var(--text);border:1px solid var(--line);font-size:13px}
+.railSearch button {padding:8px;flex:none;justify-content:center}
+.railSearch button.active {background:var(--tint)}
+.rail .railGroup {font-size:11px;font-weight:650;letter-spacing:.65px;padding:7px 5px;text-transform:uppercase;gap:7px;color:var(--accent);border-radius:5px;background:var(--tint);margin:4px 0}
+.railGroup:before {content:"+";font:15px/1 monospace}
+.railGroup[aria-expanded=true]:before {content:"−"}
+.railGroup small {margin-left:auto;color:var(--dim);letter-spacing:0}
+.rail section {padding:0;margin:0;max-width:none}
+.rail section button[data-game-key] {padding:4px 5px;gap:7px}
+.rail section button[data-game-key] img {width:22px;height:22px;border-radius:4px}
+.rail section button[data-game-key] span {flex:1;min-width:0;white-space:nowrap;text-align:left}
+.libraryGroups {display:grid;gap:22px}
+.libraryStatusGroup h2 {margin:0 0 10px;color:var(--dim);font-size:14px;font-weight:650}
+.localPoster {position:relative;min-width:0;text-wrap:pretty}
+.localPoster.hasArtwork {font-size:0}
+.localPosterFallback {position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.localPosterFallback svg {width:55%;height:auto;max-width:38px;opacity:.72}
+.localPoster.hasArtwork .localPosterFallback {display:none}
+.grid .localCard .localPoster img,.list .localCard .localPoster img,.rail .localPoster img {
+  position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;transform:none;
+}
+.localPoster img {object-fit:cover}
+.grid .localCard .localPoster .wideArtwork {object-fit:contain;background:#101522}
+.grid .localCard:hover .localPoster {outline:2px solid var(--accent);outline-offset:2px}
+.grid .localCard:hover .localPoster img {outline:none}
+#modal:has(#railFilters) {width:min(810px,94vw);background:var(--side)}
+#railFilters p,#railCoverage {color:var(--dim);line-height:1.55}
+#railCoverage {margin-right:8px}
+.railColumns {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-bottom:16px}
+.railColumns h3,.railField {font-size:12px;letter-spacing:.5px;color:var(--accent);font-weight:650;margin:18px 0 8px;display:block}
+.railColumns label:not(.railField) {display:flex;gap:8px;padding:4px 0;align-items:center;cursor:pointer;overflow-wrap:anywhere}
+.railColumns input[type=checkbox] {flex:none;width:15px;height:15px;accent-color:var(--accent);margin:0}
+.railField :is(input,select) {margin-top:7px;display:block;font-weight:400}
+.railFooter {display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 0 4px;margin-top:12px;position:sticky;bottom:0;background:var(--side)}
+.railFooter strong {margin-right:auto}
+@media(max-width:680px){.railColumns {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.railFooter button {padding:7px;font-size:12px}}
+@media(max-width:430px){.railColumns {grid-template-columns:1fr}}
+.trend.twitch .chartHead {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}

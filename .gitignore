@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+
+Nexus-Preview.html
+node_modules/
+debug.log
+Nexus-Hybrid.html

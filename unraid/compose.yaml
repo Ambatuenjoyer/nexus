@@ -1,0 +1,16 @@
+services:
+  nexus-stats:
+    build: .
+    restart: unless-stopped
+    environment:
+      NEXUS_ALLOW_PASSWORD_SIGNUP: ${NEXUS_ALLOW_PASSWORD_SIGNUP:-0}
+    ports:
+      - "127.0.0.1:8086:8080"
+    volumes:
+      - type: bind
+        source: ${NEXUS_DATA_PATH:-/mnt/cache/Nexus}
+        target: /data
+        bind:
+          create_host_path: false
+      - ./nexus-token:/run/secrets/nexus-token:ro
+    read_only: true

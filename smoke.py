@@ -1,0 +1,40 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as pw:
+ b=pw.chromium.launch(headless=True)
+ p=b.new_page(viewport={'width':1440,'height':1000})
+ p.on('pageerror',lambda e: print(e))
+ p.goto(Path('ui/index.html').resolve().as_uri())
+ p.set_default_timeout(3000)
+ p.click('.hero')
+ p.wait_for_timeout(300)
+ p.set_viewport_size({'width':390,'height':844})
+ assert p.evaluate("document.body.scrollWidth <= innerWidth")
+ p.click('text=Performance')
+ assert '104' in p.inner_text('.panels')
+ p.select_option('.command select','Paused')
+ p.click('#toggle')
+ p.select_option('[aria-label="Sort games"]','Player count')
+ assert 'Dota' in p.inner_text('.rail button:first-child')
+ p.click('.rail button:first-child')
+ assert 'Dota' in p.inner_text('.title')
+ p.click('.return')
+ p.set_viewport_size({'width':1440,'height':1000})
+ p.select_option('[aria-label="Sort games"]','Playtime')
+ assert 'Final Fantasy' in p.inner_text('.rail button:first-child')
+ p.click('.rail button:first-child')
+ p.click('text=Settings')
+ assert p.locator('dialog input').count()==4
+ p.locator('dialog input').last.uncheck()
+ p.keyboard.press('Escape')
+ for j in range(25):
+  p.evaluate('i=>detail(i)',j)
+  p.evaluate('document.querySelector(".gameHeader img").decode()')
+  assert p.evaluate('document.body.scrollWidth <= innerWidth')
+ p.click('.return')
+ p.fill('#query','cp2077')
+ p.press('#query','Enter')
+ assert p.input_value('.command select')=='Paused'
+ p.keyboard.press('Escape')
+ assert p.locator('.card').count()==1
+ print('passed')
