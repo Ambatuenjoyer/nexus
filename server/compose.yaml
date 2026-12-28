@@ -6,6 +6,7 @@ services:
     restart: unless-stopped
     environment:
       NEXUS_ALLOW_PASSWORD_SIGNUP: ${NEXUS_ALLOW_PASSWORD_SIGNUP:-0}
+      NEXUS_FILE_STORAGE_MB: ${NEXUS_FILE_STORAGE_MB:-2048}
       STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
     ports:
       - "127.0.0.1:8086:8080"

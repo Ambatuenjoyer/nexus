@@ -38,6 +38,7 @@ Copy [compose.yaml](compose.yaml) to a folder on the server and run `docker comp
 | Port 8080 in the container | 8086 on the server. Nexus's own SSH tunnel expects 8086 |
 | `/data` | Everything the server keeps. Back this folder up while the container is stopped |
 | `STEAM_WEB_API_KEY` | Optional [Steam Web API key](https://steamcommunity.com/dev/apikey) for Steam tracking |
+| `NEXUS_FILE_STORAGE_MB` | Space for the game saves and screenshots of one account. 2048 when not set |
 | `NEXUS_ALLOW_PASSWORD_SIGNUP` | `1` lets anyone who can reach the server create an account |
 
 The server runs as the user who owns the data: Unraid's `nobody` on a new install, or the earlier owner when you bring data along. It starts as root only to find that out. Nothing in the image is secret, and no password or key is preset.
@@ -86,9 +87,11 @@ A future launcher dashboard could replace the Unraid management tab with server 
 
 The launcher works without the server and syncs once signed in. Use **Activity → Sync and restore** to check the last successful upload, browse backed-up sessions by PC, and restore them.
 
-**Activity → Cloud files** uploads individually selected game saves and PNG or JPEG screenshots. Files are stored under the signed-in account, with a 5 MiB limit per file and 256 MiB per account. Each upload is a separate copy. Use **Restore save…** to select the destination in the game’s save folder. Nexus prompts before overwriting an existing file.
+**Activity → Cloud files** uploads individually selected game saves and PNG or JPEG screenshots. Files are stored under the signed-in account, with a limit of 32 MiB per file and 2 GiB per account (`NEXUS_FILE_STORAGE_MB`). Each upload is a separate copy. Use **Restore save…** to select the destination in the game’s save folder. Nexus prompts before overwriting an existing file.
 
-For automatic uploads, open an installed game’s **Properties → Automatic cloud backup**, then select its save and screenshot folders. Keep automatic game recording enabled so Nexus can detect when the process exits. The first upload includes existing eligible files in the selected folders. Later uploads check changes from the play session. Identical versions are reused, and pending uploads are retried while the launcher is signed in. Folder paths are PC-specific and stay on that PC.
+Game saves are uploaded automatically when a recorded game closes. Nexus looks up where the game keeps them, as described in [the guide](../docs/guide.md#game-saves). To use another folder, or to add screenshots, open the installed game’s **Properties → Automatic cloud backup**. The first upload includes the existing files. Later uploads check changes from the play session. The server keeps the newest ten versions of each file from an automatic upload, and pending uploads are retried while the launcher is signed in. The server learns the folder inside Documents, AppData or the game, which can include a store's user number, but not the full path or the Windows user name.
+
+`GET /v1/files` lists the files with `maxFile`, the largest file the server takes. A save's `folder` is optional in `POST /v1/files`; only files with a folder are limited to ten versions.
 
 The share contains `nexus.sqlite3` for account, Activity, library, and file metadata, plus `files/<account>/<save-or-screenshot>/<file-id>/<original-name>` for uploaded files. Avoid editing these files directly, since Nexus relies on the database to find them.
 

@@ -59,6 +59,12 @@ jobs:
           $result=Get-Content bin/test.txt -Raw
           $result
           if($result -notmatch 'PASS'){throw 'The test failed'}
+      - name: Check which save folders are found
+        run: |
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /out:bin\check-saves.exe src\SaveFolders.cs tests\check-saves.cs
+          if($LASTEXITCODE){throw 'Compile failed'}
+          .\bin\check-saves.exe
+          if($LASTEXITCODE){throw 'The save folder check failed'}
       - name: Check the glass window
         run: |
           Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize EnableTransparency 1

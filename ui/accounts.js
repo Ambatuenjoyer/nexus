@@ -488,6 +488,50 @@ function launchLocal(key,fromLuma=false){
 }
 const realGameTabs=["Overview","Gameplay","Performance","Achievements","Activity","Properties"];
 const allowsArguments=t=>["Steam","GOG","Manual","XIVLauncher"].includes(t.platform);
+// Shows which saves Nexus found, because it uploads them without asking.
+function foundSaves(t,panel,saveProperty){
+  const label=localNode("label","Find the save folder automatically"), toggle=document.createElement("input");
+  label.className="setting";
+  toggle.type="checkbox";
+  toggle.checked=!localPrefs[t.key]?.cloudSaveOff;
+  label.append(toggle);
+  const result=localNode("small","");
+  result.className="foundSaves";
+  result.setAttribute("role","status");
+  const now=buttonNode("Back up now",()=>{
+    queueCloudFolders({id:t.key,name:t.name,start:Date.now()},true);
+    now.textContent="Backup queued";
+    now.disabled=true;
+  });
+  const size=bytes=>bytes<1048576?Math.ceil(bytes/1024)+" KB":(bytes/1048576).toFixed(1)+" MB";
+  let asked=0;
+  const paint=async()=>{
+    const turn=++asked, chosen=localPrefs[t.key]?.cloudSaveFolder;
+    now.hidden=!accountScope || !chosen;
+    if(chosen){result.textContent="Nexus uses the save folder you chose below.";return}
+    if(!findsSaves(t.key)){
+      result.textContent=prefs.autoSaves===false?"Automatic save backup is off in Settings > Library.":"Off for this game.";
+      return;
+    }
+    result.textContent="Looking for saves…";
+    let text;
+    try{
+      const response=await window.nexusFindSaves(t.id);
+      if(response.ok){
+        const {files,bytes,folders}=await response.json();
+        if(turn!==asked)return;
+        now.hidden=!accountScope || !files;
+        text=files?"Found "+files+(files===1?" file":" files")+", "+size(bytes)+", in:\n"+folders.join("\n"):
+          "No saves found for this game. You can choose the folder below.";
+      }else text=response.status===424?"The list of save folders could not be downloaded. Nexus tries again later.":"Nexus could not read the save folder.";
+    }catch(error){text=error.message}
+    if(turn===asked)result.textContent=text;
+  };
+  toggle.onchange=()=>{saveProperty("cloudSaveOff",!toggle.checked);paint()};
+  panel.append(label,result,now);
+  paint();
+  return paint;
+}
 function gameProperties(t){
   const panel=$(".gameProperties");
   const prefsForGame=localPrefs[t.key] || {};
@@ -538,7 +582,8 @@ function gameProperties(t){
   }else panel.append(localNode("p","Manage launch arguments in "+t.platform+"."));
   if(t.id && window.nexusPickFolder){
     panel.append(localNode("h3","Automatic cloud backup"),
-      localNode("small","Nexus backs up the selected folders when a detected game closes. Keep automatic game recording enabled."));
+      localNode("small","Nexus backs up saves to your server when a recorded game closes. Keep automatic game recording enabled."));
+    const paintSaves=window.nexusFindSaves?foundSaves(t,panel,saveProperty):()=>{};
     for(const [field,title] of [["cloudSaveFolder","Save folder"],["cloudScreenshotFolder","Screenshot folder"]]){
       const row=localNode("div",""), value=localNode("small",prefsForGame[field]||"No folder selected");
       row.className="argsRow";
@@ -546,6 +591,7 @@ function gameProperties(t){
         saveProperty(field,path);
         saveLocal(t.key,"cloudBackedUp",false);
         value.textContent=path||"No folder selected";
+        if(field==="cloudSaveFolder")paintSaves();
       }
       row.append(buttonNode("Choose "+title.toLowerCase(),async()=>{
         try{

@@ -40,6 +40,14 @@ The library, game launching and recording work without a server. With one, Nexus
 
 Enter the server's address in **Settings > Server**. It is saved on this PC only. Sign in from **Connections** or **Activity > Sync and restore**, which also shows backups and installations by PC. When a sign-in is remembered, Nexus connects in the background, retries while the server is away, and then syncs.
 
+### Game saves
+
+When a recorded game closes, Nexus copies its saves to your server. It finds them with the [Ludusavi manifest](https://github.com/mtkennerly/ludusavi-manifest), a public list of save locations compiled from [PCGamingWiki](https://www.pcgamingwiki.com). Nexus downloads the whole list once a week, so nobody learns which games you have. The game's **Properties** show what was found and have a **Back up now** button.
+
+A folder you choose there always replaces the one Nexus found. Turn the search off for one game there, or for all games in **Settings > Library**.
+
+Because nothing is asked, Nexus skips a location that could hold other files: a folder shared by several games or programs, a game's whole folder, or a game it can't identify for certain. It also skips programs, logs, and files over the server's limit, and takes at most the 500 newest files or 256 MB at a time. Saves in the Windows registry and saves that exist only in a store's cloud are not backed up. **Cloud files** restores one file at a time: it opens the folder the file came from when it exists on this PC, and asks before replacing anything.
+
 ## Updates
 
 An installed Nexus looks for a new build every three hours in this repository's releases. It downloads the same setup, compares it with GitHub's SHA-256 checksum, unpacks it next to the program and installs it at the next start, from **Settings > Updates**, or after ten minutes in the tray. In the tray it waits while a game with a window, a full-screen program or a recording runs. **Restart to update** names the running game and offers **Update anyway**, which leaves the game open. If the new build does not show a working page, the updater brings the previous one back and skips that build. Copies that were unpacked or built by hand do not update themselves.

@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: python -B -m unittest tests.test_profile tests.test_dashboard tests.test_home_assistant tests.test_accounts
+      - run: python -B -m unittest tests.test_profile tests.test_dashboard tests.test_home_assistant tests.test_accounts tests.test_files
   windows:
     runs-on: windows-2022
     timeout-minutes: 10

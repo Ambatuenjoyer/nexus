@@ -19,5 +19,6 @@
   <Config Name="Port" Target="8080" Default="8086" Mode="tcp" Description="Port that your reverse proxy or Tailscale forwards to. Do not open it to the internet." Type="Port" Display="always" Required="true" Mask="false"/>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/nexus-server" Mode="rw" Description="Accounts, play sessions, game saves and screenshots. Back this folder up." Type="Path" Display="always" Required="true" Mask="false"/>
   <Config Name="Steam Web API key" Target="STEAM_WEB_API_KEY" Default="" Mode="" Description="Optional. Lets the server track Steam playtime while your PC is off. Get a key at https://steamcommunity.com/dev/apikey" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="File storage in MB" Target="NEXUS_FILE_STORAGE_MB" Default="2048" Mode="" Description="How much space the game saves and screenshots of one account may take." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Allow more accounts" Target="NEXUS_ALLOW_PASSWORD_SIGNUP" Default="0|1" Mode="" Description="0: only the first account can be created. 1: anyone who can reach the server can create an account. Turn it back to 0 when everyone has one." Type="Variable" Display="advanced" Required="false" Mask="false"/>
 </Container>

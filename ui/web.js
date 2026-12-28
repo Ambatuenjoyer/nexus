@@ -74,6 +74,7 @@
         window.nexusTransport=(url,options)=>sendNexusNative(send,url,options);
         window.nexusRestoreFile=item=>sendNexusNative(send,null,null,item);
         window.nexusPickFolder=()=>sendNexusNative(send,null,{operation:"nexusPickFolder"});
+        window.nexusFindSaves=id=>sendNexusNative(send,null,{operation:"nexusFindSaves",id});
         window.nexusUploadFolders=(url,token,body)=>sendNexusNative(send,url,{operation:"nexusUploadFolders",token,body});
         window.nexusSession=async body=>{
           const response=await sendNexusNative(send,null,{operation:"nexusSession",body});

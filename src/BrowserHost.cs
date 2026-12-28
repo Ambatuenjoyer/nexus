@@ -275,7 +275,11 @@ partial class BrowserHost : Form {
         var report=await shell.ExecuteScriptAsync("JSON.stringify({ready:!scanBusy,clients,covers:localTitles.filter(g=>g.cover).length,history:localTitles.filter(g=>g.steamMinutes!=null).length,counts:sources.map(p=>[p,localTitles.filter(g=>g.platform===p).length]),cards:document.querySelectorAll('.localCard').length})");
         if(await shell.ExecuteScriptAsync("!scanBusy && document.querySelectorAll('.localCard').length===localTitles.length")!="true"){Fail("Scan failed "+report);return;}
         if(await shell.ExecuteScriptAsync("(()=>{const card=document.querySelector('.localCard');if(!card)return true;card.click();const ok=!!document.querySelector('.game #localLaunch')&&!modal.open;backToLibrary();return ok&&!!document.querySelector('.localCard')})()")!="true"){Fail("Game page navigation");return;}
-        if(Environment.GetEnvironmentVariable("NEXUS_TEST_STEAM")=="1")await SteamTest();
+        if(Environment.GetEnvironmentVariable("NEXUS_TEST_STEAM")=="1"){
+            var saves=await SaveTest();
+            if(saves!=null){Fail("Game saves: "+saves);return;}
+            await SteamTest();
+        }
         foreach(var state in new[]{FormWindowState.Maximized,FormWindowState.Normal,FormWindowState.Minimized}){
             await shell.ExecuteScriptAsync(state==FormWindowState.Minimized?"document.querySelector('#winMin').click()":"document.querySelector('#winMax').click()");
             await System.Threading.Tasks.Task.Delay(250);
@@ -304,6 +308,7 @@ partial class BrowserHost : Form {
         if(!test && r.op!=null && r.op.StartsWith("update",StringComparison.Ordinal)){UpdateCommand(r);return;}
         if(r.op=="nexusSaveFile"){RestoreNexusFile(r);return;}
         if(r.op=="nexusPickFolder"){PickNexusFolder(r);return;}
+        if(r.op=="nexusFindSaves"){FindNexusSaves(r);return;}
         if(r.op=="nexusUploadFolders"){UploadNexusFolders(r);return;}
         switch(r.op){
             case "gameArt": GameArt(r.id);return;
